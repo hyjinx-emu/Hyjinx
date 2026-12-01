@@ -3,12 +3,16 @@ using Hyjinx.Ava.Configuration;
 using Hyjinx.Ava.Localization;
 using Hyjinx.Extensions.Abstractions;
 using Hyjinx.Extensions.Abstractions.Events;
+using Hyjinx.Logging.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using System;
 using System.Text;
 
 namespace Hyjinx.Ava.Modules;
 
-internal class DiscordIntegrationModule : IModule
+internal partial class DiscordIntegrationModule : IModule
 {
     /// <summary>
     /// The application id which was registered with Discord.
@@ -18,24 +22,64 @@ internal class DiscordIntegrationModule : IModule
     private const int ApplicationByteLimit = 128;
     private const string Ellipsis = "…";
 
-    private class DiscordClientService : ISupportInitialization, IEventHandler<GameStartedEvent>, IEventHandler<GameStoppedEvent>, IEventHandler<ApplicationClosingEvent>
+    private partial class DiscordClientService : ISupportInitialization, IEventHandler<GameStartedEvent>, IEventHandler<GameStoppedEvent>, IEventHandler<ApplicationClosingEvent>
     {
+        private readonly IOptionsMonitor<ConfigurationFileFormat> options;
+        private readonly IDisposable? onOptionsChangedSubscription;
+        private readonly ILogger<DiscordClientService> logger;
+
         private RichPresence? discordPresenceMain;
         private DiscordRpcClient? discordClient;
 
+        public DiscordClientService(IOptionsMonitor<ConfigurationFileFormat> options, ILogger<DiscordClientService> logger)
+        {
+            this.options = options;
+            this.logger = logger;
+
+            onOptionsChangedSubscription = options.OnChange(OnOptionsChanged);
+        }
+
         public void Handle(ApplicationClosingEvent evnt)
         {
-            discordClient?.Dispose();
+            if (discordClient == null)
+            {
+                LogDiscordIsCurrentlyDisabled();
+                return;
+            }
+
+            discordClient.ClearPresence();
+            discordClient.Dispose();
         }
 
         public void Handle(GameStoppedEvent evnt)
         {
-            discordClient?.SetPresence(discordPresenceMain);
+            if (discordClient == null)
+            {
+                LogDiscordIsCurrentlyDisabled();
+                return;
+            }
+
+            discordClient.SetPresence(discordPresenceMain);
+            LogNoGameIsBeingPlayed();
         }
+
+        [LoggerMessage(LogLevel.Information, EventId = (int)LogClass.Application, EventName = nameof(LogClass.Application),
+            Message = "Discord is currently disabled, skipping presence update.")]
+        private partial void LogDiscordIsCurrentlyDisabled();
+
+        [LoggerMessage(LogLevel.Information, EventId = (int)LogClass.Application, EventName = nameof(LogClass.Application),
+            Message = "Discord presence updated to show that no game is being played.")]
+        private partial void LogNoGameIsBeingPlayed();
 
         public void Handle(GameStartedEvent evnt)
         {
-            discordClient?.SetPresence(new RichPresence
+            if (discordClient == null)
+            {
+                LogDiscordIsCurrentlyDisabled();
+                return;
+            }
+
+            discordClient.SetPresence(new RichPresence
             {
                 Assets = new Assets
                 {
@@ -55,7 +99,13 @@ internal class DiscordIntegrationModule : IModule
                     },
                 ],
             });
+
+            LogGameIsBeingPlayed(evnt.ApplicationName);
         }
+
+        [LoggerMessage(LogLevel.Information, EventId = (int)LogClass.Application, EventName = nameof(LogClass.Application),
+            Message = "Discord presence updated to show that '{applicationName}' is being played.")]
+        private partial void LogGameIsBeingPlayed(string applicationName);
 
         private static string TruncateToByteLength(string input, int byteLimit)
         {
@@ -86,9 +136,6 @@ internal class DiscordIntegrationModule : IModule
 
         public void Initialize()
         {
-            // Attach to the event so it knows when to change.
-            ConfigurationState.Instance.EnableDiscordIntegration.Event += Update;
-
             discordPresenceMain = new RichPresence
             {
                 Assets = new Assets
@@ -109,10 +156,12 @@ internal class DiscordIntegrationModule : IModule
                 ],
             };
 
-            if (ConfigurationState.Instance.EnableDiscordIntegration.Value)
+            if (options.CurrentValue.EnableDiscordIntegration)
             {
                 discordClient = CreateClient();
                 discordClient.SetPresence(discordPresenceMain);
+
+                LogNoGameIsBeingPlayed();
             }
         }
 
@@ -124,26 +173,22 @@ internal class DiscordIntegrationModule : IModule
             return result;
         }
 
-        private void Update(object sender, ReactiveEventArgs<bool> evnt)
+        private void OnOptionsChanged(ConfigurationFileFormat config)
         {
-            if (evnt.OldValue == evnt.NewValue)
-            {
-                return;
-            }
-
             // If the integration was active, disable it and unload everything.
-            if (evnt.OldValue && discordClient != null)
+            if (!config.EnableDiscordIntegration && discordClient != null)
             {
                 discordClient.ClearPresence();
                 discordClient.Dispose();
-                discordClient = null;
             }
 
             // If we need to activate it and the client isn't active, initialize it.
-            if (evnt.NewValue && discordClient == null)
+            if (config.EnableDiscordIntegration && discordClient == null)
             {
                 discordClient = CreateClient();
                 discordClient.SetPresence(discordPresenceMain);
+
+                LogNoGameIsBeingPlayed();
             }
         }
     }
