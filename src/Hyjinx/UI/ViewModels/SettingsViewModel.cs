@@ -461,19 +461,20 @@ public partial class SettingsViewModel : BaseModel
 
     private void LoadCurrentConfiguration()
     {
-        ConfigurationState config = ConfigurationState.Instance;
+        var userConfigFile = AppDataManager.GetUserConfigPath();
+        ConfigurationFileFormat config = ConfigurationFileFormat.Read(userConfigFile);
 
         // User Interface
         EnableDiscordIntegration = config.EnableDiscordIntegration;
         CheckUpdatesOnStart = config.CheckUpdatesOnStart;
         ShowConfirmExit = config.ShowConfirmExit;
         RememberWindowState = config.RememberWindowState;
-        HideCursor = (int)config.HideCursor.Value;
+        HideCursor = (int)config.HideCursor;
 
         GameDirectories.Clear();
-        GameDirectories.AddRange(config.UI.GameDirs.Value);
+        GameDirectories.AddRange(config.GameDirs);
 
-        BaseStyleIndex = config.UI.BaseStyle.Value switch
+        BaseStyleIndex = config.BaseStyle switch
         {
             "Auto" => 0,
             "Light" => 1,
@@ -482,74 +483,73 @@ public partial class SettingsViewModel : BaseModel
         };
 
         // Input
-        EnableDockedMode = config.System.EnableDockedMode;
-        EnableKeyboard = config.Hid.EnableKeyboard;
-        EnableMouse = config.Hid.EnableMouse;
+        EnableDockedMode = config.DockedMode;
+        EnableKeyboard = config.EnableKeyboard;
+        EnableMouse = config.EnableMouse;
 
         // Keyboard Hotkeys
-        KeyboardHotkey = new HotkeyConfig(config.Hid.Hotkeys.Value);
+        KeyboardHotkey = new HotkeyConfig(config.Hotkeys);
 
         // System
-        Region = (int)config.System.Region.Value;
-        Language = (int)config.System.Language.Value;
-        TimeZone = config.System.TimeZone;
+        Region = (int)config.SystemRegion;
+        Language = (int)config.SystemLanguage;
+        TimeZone = config.SystemTimeZone;
 
-        DateTime currentHostDateTime = DateTime.Now;
-        TimeSpan systemDateTimeOffset = TimeSpan.FromSeconds(config.System.SystemTimeOffset);
-        DateTime currentDateTime = currentHostDateTime.Add(systemDateTimeOffset);
+        TimeSpan systemDateTimeOffset = TimeSpan.FromSeconds(config.SystemTimeOffset);
+        DateTime currentDateTime = DateTime.Now.Add(systemDateTimeOffset);
         CurrentDate = currentDateTime.Date;
         CurrentTime = currentDateTime.TimeOfDay;
 
-        EnableVsync = config.Graphics.EnableVsync;
-        EnableFsIntegrityChecks = config.System.EnableFsIntegrityChecks;
-        ExpandDramSize = config.System.ExpandRam;
-        IgnoreMissingServices = config.System.IgnoreMissingServices;
+        EnableVsync = config.EnableVsync;
+        EnableFsIntegrityChecks = config.EnableFsIntegrityChecks;
+        ExpandDramSize = config.ExpandRam;
+        IgnoreMissingServices = config.IgnoreMissingServices;
 
         // CPU
-        EnablePptc = config.System.EnablePtc;
-        MemoryMode = (int)config.System.MemoryManagerMode.Value;
-        UseHypervisor = config.System.UseHypervisor;
+        EnablePptc = config.EnablePtc;
+        MemoryMode = (int)config.MemoryManagerMode;
+        UseHypervisor = config.UseHypervisor;
 
         // Graphics
-        GraphicsBackendIndex = (int)config.Graphics.GraphicsBackend.Value;
+        GraphicsBackendIndex = (int)config.GraphicsBackend;
         // Physical devices are queried asynchronously hence the prefered index config value is loaded in LoadAvailableGpus().
-        EnableShaderCache = config.Graphics.EnableShaderCache;
-        EnableTextureRecompression = config.Graphics.EnableTextureRecompression;
-        EnableMacroHLE = config.Graphics.EnableMacroHLE;
-        EnableColorSpacePassthrough = config.Graphics.EnableColorSpacePassthrough;
-        ResolutionScale = config.Graphics.ResScale == -1 ? 4 : config.Graphics.ResScale - 1;
-        CustomResolutionScale = config.Graphics.ResScaleCustom;
-        MaxAnisotropy = config.Graphics.MaxAnisotropy == -1 ? 0 : (int)(MathF.Log2(config.Graphics.MaxAnisotropy));
-        AspectRatio = (int)config.Graphics.AspectRatio.Value;
-        GraphicsBackendMultithreadingIndex = (int)config.Graphics.BackendThreading.Value;
-        ShaderDumpPath = config.Graphics.ShadersDumpPath;
-        AntiAliasingEffect = (int)config.Graphics.AntiAliasing.Value;
-        ScalingFilter = (int)config.Graphics.ScalingFilter.Value;
-        ScalingFilterLevel = config.Graphics.ScalingFilterLevel.Value;
+        EnableShaderCache = config.EnableShaderCache;
+        EnableTextureRecompression = config.EnableTextureRecompression;
+        EnableMacroHLE = config.EnableMacroHLE;
+        EnableColorSpacePassthrough = config.EnableColorSpacePassthrough;
+        ResolutionScale = config.ResScale == -1 ? 4 : config.ResScale - 1;
+        CustomResolutionScale = config.ResScaleCustom;
+        MaxAnisotropy = config.MaxAnisotropy == -1 ? 0 : (int)(MathF.Log2(config.MaxAnisotropy));
+        AspectRatio = (int)config.AspectRatio;
+        GraphicsBackendMultithreadingIndex = (int)config.BackendThreading;
+        ShaderDumpPath = config.GraphicsShadersDumpPath;
+        AntiAliasingEffect = (int)config.AntiAliasing;
+        ScalingFilter = (int)config.ScalingFilter;
+        ScalingFilterLevel = config.ScalingFilterLevel;
 
         // Audio
-        AudioBackend = (int)config.System.AudioBackend.Value;
-        Volume = config.System.AudioVolume * 100;
+        AudioBackend = (int)config.AudioBackend;
+        Volume = config.AudioVolume * 100;
 
         // Network
-        EnableInternetAccess = config.System.EnableInternetAccess;
+        EnableInternetAccess = config.EnableInternetAccess;
         // LAN interface index is loaded asynchronously in PopulateNetworkInterfaces()
 
         // Logging
-        EnableFileLog = config.Logger.EnableFileLog;
-        EnableUILog = config.Logger.EnableUILog;
-        EnableStub = config.Logger.EnableStub;
-        EnableInfo = config.Logger.EnableInfo;
-        EnableWarn = config.Logger.EnableWarn;
-        EnableError = config.Logger.EnableError;
-        EnableTrace = config.Logger.EnableTrace;
-        EnableGuest = config.Logger.EnableGuest;
-        EnableDebug = config.Logger.EnableDebug;
-        EnableFsAccessLog = config.Logger.EnableFsAccessLog;
-        FsGlobalAccessLogMode = config.System.FsGlobalAccessLogMode;
-        OpenglDebugLevel = (int)config.Logger.GraphicsDebugLevel.Value;
+        EnableFileLog = config.EnableFileLog;
+        EnableUILog = config.EnableUILog;
+        EnableStub = config.LoggingEnableStub;
+        EnableInfo = config.LoggingEnableInfo;
+        EnableWarn = config.LoggingEnableWarn;
+        EnableError = config.LoggingEnableError;
+        EnableTrace = config.LoggingEnableTrace;
+        EnableGuest = config.LoggingEnableGuest;
+        EnableDebug = config.LoggingEnableDebug;
+        EnableFsAccessLog = config.LoggingEnableFsAccessLog;
+        FsGlobalAccessLogMode = config.FsGlobalAccessLogMode;
+        OpenglDebugLevel = (int)config.LoggingGraphicsDebugLevel;
 
-        MultiplayerModeIndex = (int)config.Multiplayer.Mode.Value;
+        MultiplayerModeIndex = (int)config.MultiplayerMode;
     }
 
     private void ApplySettings()
