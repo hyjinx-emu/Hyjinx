@@ -105,7 +105,7 @@ internal class ConfigurationModule : IModule
                     throw new FileNotFoundException($"The user config file '{userConfigFile}' does not exist.", userConfigFile);
                 }
 
-                new ConfigurationFileFormat().SaveConfig(userConfigFile);
+                new ConfigurationFileFormat().Save(userConfigFile);
             }
 
             _configManager.AddJsonFile(userConfigFile, false, true);

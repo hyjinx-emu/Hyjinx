@@ -648,21 +648,6 @@ public class ConfigurationState : IDisposable
         _initialized = true;
     }
 
-    /// <summary>
-    /// Reloads the configuration using the persisted configuration settings.
-    /// </summary>
-    /// <remarks>NOTE: This method will overwrite any changes made in memory while running with the configuration settings which were already persisted. Any changes will be lost!</remarks>
-    /// <exception cref="InvalidOperationException">The instance has not been initialized.</exception>
-    public void Reload()
-    {
-        if (!_initialized)
-        {
-            throw new InvalidOperationException("The instance has not been initialized.");
-        }
-
-        Load(_options!.CurrentValue);
-    }
-
     private void Load(ConfigurationFileFormat configurationFileFormat)
     {
         Logger.EnableFileLog.Value = configurationFileFormat.EnableFileLog;

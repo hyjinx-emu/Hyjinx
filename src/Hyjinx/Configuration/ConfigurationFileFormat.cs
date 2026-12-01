@@ -414,12 +414,12 @@ public record ConfigurationFileFormat
     public bool UseHypervisor { get; set; } = true;
 
     /// <summary>
-    /// Loads the configuration file from disk.
+    /// Reads the configuration file from disk.
     /// </summary>
     /// <param name="fileName">The name of the file.</param>
     /// <returns>The configuration settings.</returns>
     /// <exception cref="FileNotFoundException">The file does not exist.</exception>
-    public static ConfigurationFileFormat Load(string fileName)
+    public static ConfigurationFileFormat Read(string fileName)
     {
         if (!File.Exists(fileName))
         {
@@ -433,7 +433,7 @@ public record ConfigurationFileFormat
     /// Save a configuration file to disk
     /// </summary>
     /// <param name="path">The path to the JSON configuration file</param>
-    public void SaveConfig(string path)
+    public void Save(string path)
     {
         if (File.Exists(path))
         {

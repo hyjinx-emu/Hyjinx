@@ -440,7 +440,7 @@ internal partial class MainWindow : StyleableWindow
     {
         // Read the user config file.
         var userConfigFile = AppDataManager.GetUserConfigPath();
-        ConfigurationFileFormat config = ConfigurationFileFormat.Load(userConfigFile);
+        ConfigurationFileFormat config = ConfigurationFileFormat.Read(userConfigFile);
 
         // Persist the settings we want upon close.
         config.LanguageCode = LocaleManager.Instance.CurrentLanguage;
@@ -473,7 +473,7 @@ internal partial class MainWindow : StyleableWindow
         config.ShownFileTypes.NSO = ConfigurationState.Instance.UI.ShownFileTypes.NSO.Value;
 
         // Persist the changes to disk.
-        config.SaveConfig(userConfigFile);
+        config.Save(userConfigFile);
     }
 
     protected override void OnOpened(EventArgs e)

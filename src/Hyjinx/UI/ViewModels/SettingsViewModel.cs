@@ -1,6 +1,7 @@
 using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Hyjinx.Audio.Backends.OpenAL;
 using Hyjinx.Audio.Backends.SDL2;
 using Hyjinx.Audio.Backends.SoundIo;
@@ -12,15 +13,12 @@ using Hyjinx.Ava.UI.Models.Input;
 using Hyjinx.Ava.UI.Windows;
 using Hyjinx.Common.Configuration;
 using Hyjinx.Graphics.GAL;
-using Hyjinx.Graphics.Nvapi;
 using Hyjinx.Graphics.Vulkan;
 using Hyjinx.HLE.FileSystem;
 using Hyjinx.HLE.HOS;
 using Hyjinx.HLE.HOS.Services.Ldn.UserServiceCreator;
 using Hyjinx.HLE.HOS.Services.Time.TimeZone;
-using Hyjinx.Logging.Abstractions;
 using LibHac.Tools.FsSystem;
-using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -34,7 +32,7 @@ using TimeZone = Hyjinx.Ava.UI.Models.TimeZone;
 
 namespace Hyjinx.Ava.UI.ViewModels;
 
-public class SettingsViewModel : BaseModel
+public partial class SettingsViewModel : BaseModel
 {
     private readonly VirtualFileSystem _virtualFileSystem;
     private readonly ContentManager _contentManager;
@@ -48,8 +46,6 @@ public class SettingsViewModel : BaseModel
     private int _resolutionScale;
     private int _graphicsBackendMultithreadingIndex;
     private float _volume;
-    private bool _isVulkanAvailable = true;
-    private bool _directoryChanged;
     private readonly List<string> _gpuIds = new();
     private int _graphicsBackendIndex;
     private int _scalingFilter;
@@ -105,82 +101,148 @@ public class SettingsViewModel : BaseModel
         }
     }
 
-    public bool IsVulkanAvailable
-    {
-        get => _isVulkanAvailable;
-        set
-        {
-            _isVulkanAvailable = value;
-
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial bool IsVulkanAvailable { get; set; } = true;
 
     public bool IsOpenGLAvailable => !OperatingSystem.IsMacOS();
 
     public bool IsHypervisorAvailable => OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
 
-    public bool DirectoryChanged
-    {
-        get => _directoryChanged;
-        set
-        {
-            _directoryChanged = value;
-
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial bool DirectoryChanged { get; set; }
 
     public bool IsMacOS => OperatingSystem.IsMacOS();
 
-    public bool EnableDiscordIntegration { get; set; }
-    public bool CheckUpdatesOnStart { get; set; }
-    public bool ShowConfirmExit { get; set; }
-    public bool RememberWindowState { get; set; }
-    public int HideCursor { get; set; }
-    public bool EnableDockedMode { get; set; }
-    public bool EnableKeyboard { get; set; }
-    public bool EnableMouse { get; set; }
-    public bool EnableVsync { get; set; }
-    public bool EnablePptc { get; set; }
-    public bool EnableInternetAccess { get; set; }
-    public bool EnableFsIntegrityChecks { get; set; }
-    public bool IgnoreMissingServices { get; set; }
-    public bool ExpandDramSize { get; set; }
-    public bool EnableShaderCache { get; set; }
-    public bool EnableTextureRecompression { get; set; }
-    public bool EnableMacroHLE { get; set; }
-    public bool EnableColorSpacePassthrough { get; set; }
+    [ObservableProperty]
+    public partial bool EnableDiscordIntegration { get; set; }
+
+    [ObservableProperty]
+    public partial bool CheckUpdatesOnStart { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowConfirmExit { get; set; }
+
+    [ObservableProperty]
+    public partial bool RememberWindowState { get; set; }
+
+    [ObservableProperty]
+    public partial int HideCursor { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableDockedMode { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableKeyboard { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableMouse { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableVsync { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnablePptc { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableInternetAccess { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableFsIntegrityChecks { get; set; }
+
+    [ObservableProperty]
+    public partial bool IgnoreMissingServices { get; set; }
+
+    [ObservableProperty]
+    public partial bool ExpandDramSize { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableShaderCache { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableTextureRecompression { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableMacroHLE { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableColorSpacePassthrough { get; set; }
+
     public bool ColorSpacePassthroughAvailable => IsMacOS;
-    public bool EnableFileLog { get; set; }
-    public bool EnableUILog { get; set; }
-    public bool EnableStub { get; set; }
-    public bool EnableInfo { get; set; }
-    public bool EnableWarn { get; set; }
-    public bool EnableError { get; set; }
-    public bool EnableTrace { get; set; }
-    public bool EnableGuest { get; set; }
-    public bool EnableFsAccessLog { get; set; }
-    public bool EnableDebug { get; set; }
-    public bool IsOpenAlEnabled { get; set; }
-    public bool IsSoundIoEnabled { get; set; }
-    public bool IsSDL2Enabled { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableFileLog { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableUILog { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableStub { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableInfo { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableWarn { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableError { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableTrace { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableGuest { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableFsAccessLog { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnableDebug { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsOpenAlEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsSoundIoEnabled { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsSDL2Enabled { get; set; }
+
     public bool IsCustomResolutionScaleActive => _resolutionScale == 4;
     public bool IsScalingFilterActive => _scalingFilter == (int)Configuration.ScalingFilter.Fsr;
 
     public bool IsVulkanSelected => GraphicsBackendIndex == 0;
-    public bool UseHypervisor { get; set; }
 
-    public string TimeZone { get; set; }
-    public string ShaderDumpPath { get; set; }
+    [ObservableProperty]
+    public partial bool UseHypervisor { get; set; }
 
-    public int Language { get; set; }
-    public int Region { get; set; }
-    public int FsGlobalAccessLogMode { get; set; }
-    public int AudioBackend { get; set; }
-    public int MaxAnisotropy { get; set; }
-    public int AspectRatio { get; set; }
-    public int AntiAliasingEffect { get; set; }
+    [ObservableProperty]
+    public partial string TimeZone { get; set; }
+
+    [ObservableProperty]
+    public partial string ShaderDumpPath { get; set; }
+
+    [ObservableProperty]
+    public partial int Language { get; set; }
+
+    [ObservableProperty]
+    public partial int Region { get; set; }
+
+    [ObservableProperty]
+    public partial int FsGlobalAccessLogMode { get; set; }
+
+    [ObservableProperty]
+    public partial int AudioBackend { get; set; }
+
+    [ObservableProperty]
+    public partial int MaxAnisotropy { get; set; }
+
+    [ObservableProperty]
+    public partial int AspectRatio { get; set; }
+
+    [ObservableProperty]
+    public partial int AntiAliasingEffect { get; set; }
+
     public string ScalingFilterLevelText => ScalingFilterLevel.ToString("0");
     public int ScalingFilterLevel
     {
@@ -192,9 +254,16 @@ public class SettingsViewModel : BaseModel
             OnPropertyChanged(nameof(ScalingFilterLevelText));
         }
     }
-    public int OpenglDebugLevel { get; set; }
-    public int MemoryMode { get; set; }
-    public int BaseStyleIndex { get; set; }
+
+    [ObservableProperty]
+    public partial int OpenglDebugLevel { get; set; }
+
+    [ObservableProperty]
+    public partial int MemoryMode { get; set; }
+
+    [ObservableProperty]
+    public partial int BaseStyleIndex { get; set; }
+
     public int GraphicsBackendIndex
     {
         get => _graphicsBackendIndex;
@@ -216,7 +285,8 @@ public class SettingsViewModel : BaseModel
         }
     }
 
-    public int PreferredGpuIndex { get; set; }
+    [ObservableProperty]
+    public partial int PreferredGpuIndex { get; set; }
 
     public float Volume
     {
@@ -389,7 +459,7 @@ public class SettingsViewModel : BaseModel
         }
     }
 
-    public void LoadCurrentConfiguration()
+    private void LoadCurrentConfiguration()
     {
         ConfigurationState config = ConfigurationState.Instance;
 
@@ -484,22 +554,22 @@ public class SettingsViewModel : BaseModel
 
     private void ApplySettings()
     {
-        ConfigurationState config = ConfigurationState.Instance;
+        var userConfigFile = AppDataManager.GetUserConfigPath();
+        ConfigurationFileFormat config = ConfigurationFileFormat.Read(userConfigFile);
 
         // User Interface
-        config.EnableDiscordIntegration.Value = EnableDiscordIntegration;
-        config.CheckUpdatesOnStart.Value = CheckUpdatesOnStart;
-        config.ShowConfirmExit.Value = ShowConfirmExit;
-        config.RememberWindowState.Value = RememberWindowState;
-        config.HideCursor.Value = (HideCursorMode)HideCursor;
+        config.EnableDiscordIntegration = EnableDiscordIntegration;
+        config.CheckUpdatesOnStart = CheckUpdatesOnStart;
+        config.ShowConfirmExit = ShowConfirmExit;
+        config.RememberWindowState = RememberWindowState;
+        config.HideCursor = (HideCursorMode)HideCursor;
 
-        if (_directoryChanged)
+        if (DirectoryChanged)
         {
-            List<string> gameDirs = new(GameDirectories);
-            config.UI.GameDirs.Value = gameDirs;
+            config.GameDirs = new(GameDirectories);
         }
 
-        config.UI.BaseStyle.Value = BaseStyleIndex switch
+        config.BaseStyle = BaseStyleIndex switch
         {
             0 => "Auto",
             1 => "Light",
@@ -508,96 +578,78 @@ public class SettingsViewModel : BaseModel
         };
 
         // Input
-        config.System.EnableDockedMode.Value = EnableDockedMode;
-        config.Hid.EnableKeyboard.Value = EnableKeyboard;
-        config.Hid.EnableMouse.Value = EnableMouse;
+        config.DockedMode = EnableDockedMode;
+        config.EnableKeyboard = EnableKeyboard;
+        config.EnableMouse = EnableMouse;
 
         // Keyboard Hotkeys
-        config.Hid.Hotkeys.Value = KeyboardHotkey.GetConfig();
+        config.Hotkeys = KeyboardHotkey.GetConfig();
 
         // System
-        config.System.Region.Value = (Region)Region;
-        config.System.Language.Value = (Language)Language;
+        config.SystemRegion = (Region)Region;
+        config.SystemLanguage = (Language)Language;
 
         if (_validTzRegions.Contains(TimeZone))
         {
-            config.System.TimeZone.Value = TimeZone;
+            config.SystemTimeZone = TimeZone;
         }
 
-        config.System.SystemTimeOffset.Value = Convert.ToInt64((CurrentDate.ToUnixTimeSeconds() + CurrentTime.TotalSeconds) - DateTimeOffset.Now.ToUnixTimeSeconds());
-        config.Graphics.EnableVsync.Value = EnableVsync;
-        config.System.EnableFsIntegrityChecks.Value = EnableFsIntegrityChecks;
-        config.System.ExpandRam.Value = ExpandDramSize;
-        config.System.IgnoreMissingServices.Value = IgnoreMissingServices;
+        config.SystemTimeOffset = Convert.ToInt64((CurrentDate.ToUnixTimeSeconds() + CurrentTime.TotalSeconds) - DateTimeOffset.Now.ToUnixTimeSeconds());
+        config.EnableVsync = EnableVsync;
+        config.EnableFsIntegrityChecks = EnableFsIntegrityChecks;
+        config.ExpandRam = ExpandDramSize;
+        config.IgnoreMissingServices = IgnoreMissingServices;
 
         // CPU
-        config.System.EnablePtc.Value = EnablePptc;
-        config.System.MemoryManagerMode.Value = (MemoryManagerMode)MemoryMode;
-        config.System.UseHypervisor.Value = UseHypervisor;
+        config.EnablePtc = EnablePptc;
+        config.MemoryManagerMode = (MemoryManagerMode)MemoryMode;
+        config.UseHypervisor = UseHypervisor;
 
         // Graphics
-        config.Graphics.GraphicsBackend.Value = (GraphicsBackend)GraphicsBackendIndex;
-        config.Graphics.PreferredGpu.Value = _gpuIds.ElementAtOrDefault(PreferredGpuIndex);
-        config.Graphics.EnableShaderCache.Value = EnableShaderCache;
-        config.Graphics.EnableTextureRecompression.Value = EnableTextureRecompression;
-        config.Graphics.EnableMacroHLE.Value = EnableMacroHLE;
-        config.Graphics.EnableColorSpacePassthrough.Value = EnableColorSpacePassthrough;
-        config.Graphics.ResScale.Value = ResolutionScale == 4 ? -1 : ResolutionScale + 1;
-        config.Graphics.ResScaleCustom.Value = CustomResolutionScale;
-        config.Graphics.MaxAnisotropy.Value = MaxAnisotropy == 0 ? -1 : MathF.Pow(2, MaxAnisotropy);
-        config.Graphics.AspectRatio.Value = (AspectRatio)AspectRatio;
-        config.Graphics.AntiAliasing.Value = (AntiAliasing)AntiAliasingEffect;
-        config.Graphics.ScalingFilter.Value = (ScalingFilter)ScalingFilter;
-        config.Graphics.ScalingFilterLevel.Value = ScalingFilterLevel;
-
-        if (ConfigurationState.Instance.Graphics.BackendThreading != (BackendThreading)GraphicsBackendMultithreadingIndex)
-        {
-            DriverUtilities.ToggleOGLThreading(GraphicsBackendMultithreadingIndex == (int)BackendThreading.Off);
-        }
-
-        config.Graphics.BackendThreading.Value = (BackendThreading)GraphicsBackendMultithreadingIndex;
-        config.Graphics.ShadersDumpPath.Value = ShaderDumpPath;
+        config.GraphicsBackend = (GraphicsBackend)GraphicsBackendIndex;
+        config.PreferredGpu = _gpuIds.ElementAtOrDefault(PreferredGpuIndex);
+        config.EnableShaderCache = EnableShaderCache;
+        config.EnableTextureRecompression = EnableTextureRecompression;
+        config.EnableMacroHLE = EnableMacroHLE;
+        config.EnableColorSpacePassthrough = EnableColorSpacePassthrough;
+        config.ResScale = ResolutionScale == 4 ? -1 : ResolutionScale + 1;
+        config.ResScaleCustom = CustomResolutionScale;
+        config.MaxAnisotropy = MaxAnisotropy == 0 ? -1 : MathF.Pow(2, MaxAnisotropy);
+        config.AspectRatio = (AspectRatio)AspectRatio;
+        config.AntiAliasing = (AntiAliasing)AntiAliasingEffect;
+        config.ScalingFilter = (ScalingFilter)ScalingFilter;
+        config.ScalingFilterLevel = ScalingFilterLevel;
+        config.BackendThreading = (BackendThreading)GraphicsBackendMultithreadingIndex;
+        config.GraphicsShadersDumpPath = ShaderDumpPath;
 
         // Audio
-        AudioBackend audioBackend = (AudioBackend)AudioBackend;
-        if (audioBackend != config.System.AudioBackend.Value)
-        {
-            config.System.AudioBackend.Value = audioBackend;
-
-            Logger.DefaultLogger.LogInformation(new EventId((int)LogClass.Application, nameof(LogClass.Application)),
-                "AudioBackend toggled to: {audioBackend}", audioBackend);
-        }
-
-        config.System.AudioVolume.Value = Volume / 100;
+        config.AudioBackend = (AudioBackend)AudioBackend;
+        config.AudioVolume = Volume / 100;
 
         // Network
-        config.System.EnableInternetAccess.Value = EnableInternetAccess;
+        config.EnableInternetAccess = EnableInternetAccess;
 
         // Logging
-        config.Logger.EnableFileLog.Value = EnableFileLog;
-        config.Logger.EnableUILog.Value = EnableUILog;
-        config.Logger.EnableStub.Value = EnableStub;
-        config.Logger.EnableInfo.Value = EnableInfo;
-        config.Logger.EnableWarn.Value = EnableWarn;
-        config.Logger.EnableError.Value = EnableError;
-        config.Logger.EnableTrace.Value = EnableTrace;
-        config.Logger.EnableGuest.Value = EnableGuest;
-        config.Logger.EnableDebug.Value = EnableDebug;
-        config.Logger.EnableFsAccessLog.Value = EnableFsAccessLog;
-        config.System.FsGlobalAccessLogMode.Value = FsGlobalAccessLogMode;
-        config.Logger.GraphicsDebugLevel.Value = (GraphicsDebugLevel)OpenglDebugLevel;
+        config.EnableFileLog = EnableFileLog;
+        config.EnableUILog = EnableUILog;
+        config.LoggingEnableStub = EnableStub;
+        config.LoggingEnableInfo = EnableInfo;
+        config.LoggingEnableWarn = EnableWarn;
+        config.LoggingEnableError = EnableError;
+        config.LoggingEnableTrace = EnableTrace;
+        config.LoggingEnableGuest = EnableGuest;
+        config.LoggingEnableDebug = EnableDebug;
+        config.LoggingEnableFsAccessLog = EnableFsAccessLog;
+        config.FsGlobalAccessLogMode = FsGlobalAccessLogMode;
+        config.LoggingGraphicsDebugLevel = (GraphicsDebugLevel)OpenglDebugLevel;
 
-        config.Multiplayer.LanInterfaceId.Value = _networkInterfaces[NetworkInterfaceList[NetworkInterfaceIndex]];
-        config.Multiplayer.Mode.Value = (MultiplayerMode)MultiplayerModeIndex;
+        config.MultiplayerLanInterfaceId = _networkInterfaces[NetworkInterfaceList[NetworkInterfaceIndex]];
+        config.MultiplayerMode = (MultiplayerMode)MultiplayerModeIndex;
 
         MainWindow.UpdateGraphicsConfig();
 
-        _directoryChanged = false;
-    }
-
-    private static void RevertIfNotSaved()
-    {
-        ConfigurationState.Instance.Reload();
+        config.Save(userConfigFile);
+        DirectoryChanged = false;
     }
 
     public void OkButton()
@@ -606,15 +658,11 @@ public class SettingsViewModel : BaseModel
 
         ApplySettings();
 
-        ConfigurationState.Instance.ToFileFormat()
-            .SaveConfig(AppDataManager.GetUserConfigPath());
-
         CloseWindow?.Invoke();
     }
 
     public void CancelButton()
     {
-        RevertIfNotSaved();
         CloseWindow?.Invoke();
     }
 }
