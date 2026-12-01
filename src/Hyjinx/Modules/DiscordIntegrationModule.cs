@@ -22,7 +22,7 @@ internal partial class DiscordIntegrationModule : IModule
     private const int ApplicationByteLimit = 128;
     private const string Ellipsis = "…";
 
-    private partial class DiscordClientService : ISupportInitialization, IEventHandler<GameStartedEvent>, IEventHandler<GameStoppedEvent>, IEventHandler<ApplicationClosingEvent>
+    private sealed partial class DiscordClientService : ISupportInitialization, IEventHandler<GameStartedEvent>, IEventHandler<GameStoppedEvent>, IEventHandler<ApplicationClosingEvent>, IDisposable
     {
         private readonly IOptionsMonitor<ConfigurationFileFormat> options;
         private readonly IDisposable? onOptionsChangedSubscription;
@@ -37,6 +37,31 @@ internal partial class DiscordIntegrationModule : IModule
             this.logger = logger;
 
             onOptionsChangedSubscription = options.OnChange(OnOptionsChanged);
+        }
+
+        ~DiscordClientService()
+        {
+            Dispose(false);
+        }
+
+        public void Dispose()
+        {
+            Dispose(true);
+            GC.SuppressFinalize(this);
+        }
+
+        private void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                onOptionsChangedSubscription?.Dispose();
+
+                if (discordClient != null)
+                {
+                    discordClient.ClearPresence();
+                    discordClient.Dispose();
+                }
+            }
         }
 
         public void Handle(ApplicationClosingEvent evnt)
