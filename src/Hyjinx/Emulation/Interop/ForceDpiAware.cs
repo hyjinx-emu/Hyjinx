@@ -15,7 +15,7 @@ internal static partial class ForceDpiAware
     private const string X11LibraryName = "libX11.so.6";
 
     [LibraryImport(X11LibraryName)]
-    private static partial IntPtr XOpenDisplay([MarshalAs(UnmanagedType.LPStr)] string display);
+    private static partial IntPtr XOpenDisplay([MarshalAs(UnmanagedType.LPStr)] string? display);
 
     [LibraryImport(X11LibraryName)]
     private static partial IntPtr XGetDefault(IntPtr display, [MarshalAs(UnmanagedType.LPStr)] string program, [MarshalAs(UnmanagedType.LPStr)] string option);
@@ -59,12 +59,11 @@ internal static partial class ForceDpiAware
             }
             else if (OperatingSystem.IsLinux())
             {
-                string xdgSessionType = Environment.GetEnvironmentVariable("XDG_SESSION_TYPE")?.ToLower();
-
+                string? xdgSessionType = Environment.GetEnvironmentVariable("XDG_SESSION_TYPE")?.ToLower();
                 if (xdgSessionType == null || xdgSessionType == "x11")
                 {
                     IntPtr display = XOpenDisplay(null);
-                    string dpiString = Marshal.PtrToStringAnsi(XGetDefault(display, "Xft", "dpi"));
+                    string? dpiString = Marshal.PtrToStringAnsi(XGetDefault(display, "Xft", "dpi"));
                     if (dpiString == null || !double.TryParse(dpiString, NumberStyles.Any, CultureInfo.InvariantCulture, out userDpiScale))
                     {
                         userDpiScale = XDisplayWidth(display, 0) * 25.4 / XDisplayWidthMM(display, 0);
