@@ -16,6 +16,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using static Hyjinx.Ava.Configuration.ConfigurationState.UISection;
 
 namespace Hyjinx.Ava.UI.Views.Main;
 
@@ -34,6 +35,17 @@ internal partial class MainMenuBarView : UserControl
 
     private CheckBox[] GenerateToggleFileTypeItems()
     {
+        static bool GetConfigValue(FileTypes type, ShownFileTypeSettings config) => type switch
+        {
+            FileTypes.NSP => config.NSP.Value,
+            FileTypes.PFS0 => config.PFS0.Value,
+            FileTypes.XCI => config.XCI.Value,
+            FileTypes.NCA => config.NCA.Value,
+            FileTypes.NRO => config.NRO.Value,
+            FileTypes.NSO => config.NSO.Value,
+            _ => throw new NotSupportedException($"The value '{type}' is not supported.")
+        };
+
         List<CheckBox> checkBoxes = new();
 
         foreach (var item in Enum.GetValues(typeof(FileTypes)))
@@ -42,7 +54,7 @@ internal partial class MainMenuBarView : UserControl
             checkBoxes.Add(new CheckBox
             {
                 Content = $".{fileName}",
-                IsChecked = ((FileTypes)item).GetConfigValue(ConfigurationState.Instance.UI.ShownFileTypes),
+                IsChecked = GetConfigValue((FileTypes)item, ConfigurationState.Instance.UI.ShownFileTypes),
                 Command = MiniCommand.Create(() => Window.ToggleFileType(fileName)),
             });
         }
