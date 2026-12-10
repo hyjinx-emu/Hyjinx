@@ -185,8 +185,6 @@ internal partial class DiscordIntegrationModule : IModule
             {
                 discordClient = CreateClient();
                 discordClient.SetPresence(discordPresenceMain);
-
-                LogNoGameIsBeingPlayed();
             }
         }
 
