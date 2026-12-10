@@ -4,19 +4,35 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Hyjinx.Ava.Configuration;
 using Hyjinx.Ava.Emulation;
 using Hyjinx.Ava.UI.Windows;
 using Hyjinx.Logging.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System;
 using System.Diagnostics;
 
 namespace Hyjinx.Ava;
 
-internal partial class App(ILogger<App> logger, IServiceProvider applicationServices) : Application
+internal partial class App : Application
 {
+    private readonly IOptionsMonitor<ConfigurationFileFormat> options;
+    private readonly IDisposable? onOptionsChangedSubscription;
+    private readonly ILogger<App> logger;
+    private readonly IServiceProvider applicationServices;
+
+    public App(IOptionsMonitor<ConfigurationFileFormat> options, ILogger<App> logger, IServiceProvider applicationServices)
+    {
+        this.options = options;
+        this.logger = logger;
+        this.applicationServices = applicationServices;
+
+        onOptionsChangedSubscription = options.OnChange(OnOptionsChanged);
+    }
+
     public override void Initialize()
     {
         Name = "Hyjinx";
@@ -41,43 +57,34 @@ internal partial class App(ILogger<App> logger, IServiceProvider applicationServ
         if (!Design.IsDesignMode)
         {
             ApplyConfiguredTheme();
-
-            ConfigurationState.Instance.UI.BaseStyle.Event += ThemeChanged_Event;
-            ConfigurationState.Instance.UI.CustomThemePath.Event += ThemeChanged_Event;
-            ConfigurationState.Instance.UI.EnableCustomTheme.Event += CustomThemeChanged_Event;
         }
     }
 
-    private void CustomThemeChanged_Event(object sender, ReactiveEventArgs<bool> e)
+    private void OnOptionsChanged(ConfigurationFileFormat config)
     {
-        ApplyConfiguredTheme();
-    }
-
-    private void ThemeChanged_Event(object sender, ReactiveEventArgs<string> e)
-    {
-        ApplyConfiguredTheme();
+        Dispatcher.UIThread.Invoke(() => ApplyConfiguredTheme(config));
     }
 
     public void ApplyConfiguredTheme()
     {
+        ApplyConfiguredTheme(options.CurrentValue);
+    }
+
+    private void ApplyConfiguredTheme(ConfigurationFileFormat config)
+    {
         try
         {
-            string baseStyle = ConfigurationState.Instance.UI.BaseStyle;
-
+            string baseStyle = config.BaseStyle;
             if (string.IsNullOrWhiteSpace(baseStyle))
             {
-                ConfigurationState.Instance.UI.BaseStyle.Value = "Auto";
-
-                baseStyle = ConfigurationState.Instance.UI.BaseStyle;
+                baseStyle = "Auto";
             }
-
-            ThemeVariant systemTheme = DetectSystemTheme();
 
             ThemeManager.OnThemeChanged();
 
             RequestedThemeVariant = baseStyle switch
             {
-                "Auto" => systemTheme,
+                "Auto" => DetectSystemTheme(),
                 "Light" => ThemeVariant.Light,
                 "Dark" => ThemeVariant.Dark,
                 _ => ThemeVariant.Default,
@@ -91,7 +98,7 @@ internal partial class App(ILogger<App> logger, IServiceProvider applicationServ
 
     [LoggerMessage(LogLevel.Warning,
         EventId = (int)LogClass.Application, EventName = nameof(LogClass.Application),
-        Message = "Failed to apply theme, a restart is needed to apply the selected theme. Reason: {exception}")]
+        Message = "Failed to apply theme, a restart is needed to apply the selected theme.")]
     private partial void LogFailedToApplyTheme(Exception exception);
 
     /// <summary>
@@ -109,7 +116,7 @@ internal partial class App(ILogger<App> logger, IServiceProvider applicationServ
     {
         if (Current is App app)
         {
-            var colorValues = app.PlatformSettings.GetColorValues();
+            var colorValues = app.PlatformSettings!.GetColorValues();
 
             return ConvertThemeVariant(colorValues.ThemeVariant);
         }

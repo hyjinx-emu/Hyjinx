@@ -1,144 +1,48 @@
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
-using Avalonia.Threading;
-using Hyjinx.Ava.Configuration;
-using Hyjinx.Ava.Emulation;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Hyjinx.Ava.Localization;
-using Hyjinx.HLE.Utilities;
 using System;
-using System.Net.Http;
-using System.Net.NetworkInformation;
-using System.Threading.Tasks;
 
 namespace Hyjinx.Ava.UI.ViewModels;
 
-public class AboutWindowViewModel : BaseModel, IDisposable
+public partial class AboutWindowViewModel : BaseModel
 {
-    private Bitmap _githubLogo;
-    private Bitmap _discordLogo;
-    private Bitmap _patreonLogo;
-    private Bitmap _twitterLogo;
+    [ObservableProperty]
+    public partial Bitmap GithubLogo { get; set; }
 
-    private string _version;
-    private string _supporters;
+    [ObservableProperty]
+    public partial Bitmap DiscordLogo { get; set; }
 
-    public Bitmap GithubLogo
-    {
-        get => _githubLogo;
-        set
-        {
-            _githubLogo = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial Bitmap PatreonLogo { get; set; }
 
-    public Bitmap DiscordLogo
-    {
-        get => _discordLogo;
-        set
-        {
-            _discordLogo = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial Bitmap TwitterLogo { get; set; }
 
-    public Bitmap PatreonLogo
-    {
-        get => _patreonLogo;
-        set
-        {
-            _patreonLogo = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial string Supporters { get; set; }
 
-    public Bitmap TwitterLogo
-    {
-        get => _twitterLogo;
-        set
-        {
-            _twitterLogo = value;
-            OnPropertyChanged();
-        }
-    }
+    public string Version => Program.Version;
 
-    public string Supporters
-    {
-        get => _supporters;
-        set
-        {
-            _supporters = value;
-            OnPropertyChanged();
-        }
-    }
-
-    public string Version
-    {
-        get => _version;
-        set
-        {
-            _version = value;
-            OnPropertyChanged();
-        }
-    }
-
-    public string Developers => LocaleManager.Instance.UpdateAndGetDynamicValue(LocaleKeys.AboutPageDeveloperListMore, "gdkchan, Ac_K, marysaka, rip in peri peri, LDj3SNuD, emmaus, Thealexbarney, GoffyDude, TSRBerry, IsaacMarovitz");
+    public string Developers => LocaleManager.Instance.UpdateAndGetDynamicValue(LocaleKeys.AboutPageDeveloperListMore,
+        "gdkchan, Ac_K, marysaka, rip in peri peri, LDj3SNuD, emmaus, Thealexbarney, GoffyDude, TSRBerry, IsaacMarovitz");
 
     public AboutWindowViewModel()
     {
-        Version = Program.Version;
-        UpdateLogoTheme(ConfigurationState.Instance.UI.BaseStyle.Value);
-        Dispatcher.UIThread.InvokeAsync(DownloadPatronsJson);
-
-        ThemeManager.ThemeChanged += ThemeManager_ThemeChanged;
+        UpdateLogoTheme(App.Current!.RequestedThemeVariant!);
     }
 
-    private void ThemeManager_ThemeChanged(object sender, EventArgs e)
+    private void UpdateLogoTheme(ThemeVariant theme)
     {
-        Dispatcher.UIThread.Post(() => UpdateLogoTheme(ConfigurationState.Instance.UI.BaseStyle.Value));
-    }
-
-    private void UpdateLogoTheme(string theme)
-    {
-        static Bitmap LoadBitmapForLogo(string logo, bool useDarkIcons)
+        Bitmap LoadBitmapForLogo(string logo)
         {
-            return new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"resm:Hyjinx.Ava.Assets.Logos.Logo_{logo}_{(useDarkIcons ? "Dark" : "Light")}.png")));
+            return new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"resm:Hyjinx.Ava.Assets.Logos.Logo_{logo}_{theme}.png")));
         }
 
-        bool isDarkTheme = theme == "Dark" || (theme == "Auto" && App.DetectSystemTheme() == ThemeVariant.Dark);
-
-        GithubLogo = LoadBitmapForLogo("GitHub", isDarkTheme);
-        DiscordLogo = LoadBitmapForLogo("Discord", isDarkTheme);
-        PatreonLogo = LoadBitmapForLogo("Patreon", isDarkTheme);
-        TwitterLogo = LoadBitmapForLogo("Twitter", isDarkTheme);
-    }
-
-    public void Dispose()
-    {
-        ThemeManager.ThemeChanged -= ThemeManager_ThemeChanged;
-        GC.SuppressFinalize(this);
-    }
-
-    private async Task DownloadPatronsJson()
-    {
-        if (!NetworkInterface.GetIsNetworkAvailable())
-        {
-            Supporters = LocaleManager.Instance[LocaleKeys.ConnectionError];
-
-            return;
-        }
-
-        HttpClient httpClient = new();
-
-        try
-        {
-            string patreonJsonString = await httpClient.GetStringAsync("https://patreon.ryujinx.org/");
-
-            Supporters = string.Join(", ", JsonHelper.Deserialize(patreonJsonString, CommonJsonContext.Default.StringArray)) + "\n\n";
-        }
-        catch
-        {
-            Supporters = LocaleManager.Instance[LocaleKeys.ApiError];
-        }
+        GithubLogo = LoadBitmapForLogo("GitHub");
+        DiscordLogo = LoadBitmapForLogo("Discord");
+        PatreonLogo = LoadBitmapForLogo("Patreon");
+        TwitterLogo = LoadBitmapForLogo("Twitter");
     }
 }
