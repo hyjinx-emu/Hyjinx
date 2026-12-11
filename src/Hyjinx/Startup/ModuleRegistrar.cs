@@ -15,6 +15,7 @@ internal static partial class ModuleRegistrar
         services.AddSingleton<IModule, LoggingModule>();
         services.AddSingleton<IModule, ApplicationModule>();
         services.AddSingleton<IModule, DiscordIntegrationModule>();
+        services.AddSingleton<IModule, LocalizationModule>();
         services.AddSingleton<IModule, NvapiModule>();
         services.AddSingleton<IModule, SDL2Module>();
 

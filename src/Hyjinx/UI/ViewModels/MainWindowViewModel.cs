@@ -70,8 +70,11 @@ internal partial class MainWindowViewModel : BaseModel
     private ApplicationData _currentApplicationData;
     private readonly AutoResetEvent _rendererWaitEvent;
 
-    public ApplicationData ListSelectedApplication;
-    public ApplicationData GridSelectedApplication;
+    [ObservableProperty]
+    public partial ApplicationData ListSelectedApplication { get; set; }
+
+    [ObservableProperty]
+    public partial ApplicationData GridSelectedApplication { get; set; }
 
     internal EmulationHost AppHost { get; set; }
     public IServiceProvider ApplicationServices { get; }
@@ -95,9 +98,20 @@ internal partial class MainWindowViewModel : BaseModel
         if (!IsDesignMode)
         {
             LoadConfigurableHotKeys();
-
-            Volume = options.CurrentValue.AudioVolume;
+            LoadConfiguration(options.CurrentValue);
         }
+    }
+
+    private void LoadConfiguration(ConfigurationFileFormat config)
+    {
+        Volume = config.AudioVolume;
+        StartGamesInFullscreen = config.StartFullscreen;
+        ShowConsole = config.ShowConsole;
+        Glyph = (Glyph)config.GameListViewMode;
+        ShowNames = config.ShowNames;
+        SortMode = (ApplicationSort)config.ApplicationSort;
+        GridSizeScale = config.GridSize;
+        IsAscending = config.IsAscendingOrder;
     }
 
     public void Initialize(
@@ -392,25 +406,12 @@ internal partial class MainWindowViewModel : BaseModel
 
         RefreshView();
     }
-    public bool StartGamesInFullscreen
-    {
-        get => ConfigurationState.Instance.UI.StartFullscreen;
-        set
-        {
-            ConfigurationState.Instance.UI.StartFullscreen.Value = value;
-            OnPropertyChanged();
-        }
-    }
 
-    public bool ShowConsole
-    {
-        get => ConfigurationState.Instance.UI.ShowConsole;
-        set
-        {
-            ConfigurationState.Instance.UI.ShowConsole.Value = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial bool StartGamesInFullscreen { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowConsole { get; set; }
 
     [ObservableProperty]
     public partial string Title { get; set; } = "Hyjinx";
@@ -423,12 +424,14 @@ internal partial class MainWindowViewModel : BaseModel
     [ObservableProperty]
     public partial ObservableCollection<ApplicationData> Applications { get; set; }
 
+    private Glyph _glyph;
+
     public Glyph Glyph
     {
-        get => (Glyph)ConfigurationState.Instance.UI.GameListViewMode.Value;
+        get => _glyph;
         set
         {
-            ConfigurationState.Instance.UI.GameListViewMode.Value = (int)value;
+            _glyph = value;
 
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsGrid));
@@ -436,11 +439,13 @@ internal partial class MainWindowViewModel : BaseModel
         }
     }
 
+    private bool _showNames;
+
     public bool ShowNames
     {
-        get => ConfigurationState.Instance.UI.ShowNames && ConfigurationState.Instance.UI.GridSize > 1; set
+        get => _showNames && ConfigurationState.Instance.UI.GridSize > 1; set
         {
-            ConfigurationState.Instance.UI.ShowNames.Value = value;
+            _showNames = value;
 
             OnPropertyChanged();
             OnPropertyChanged(nameof(GridSizeScale));
@@ -448,12 +453,14 @@ internal partial class MainWindowViewModel : BaseModel
         }
     }
 
-    internal ApplicationSort SortMode
+    private ApplicationSort _sortMode;
+
+    public ApplicationSort SortMode
     {
-        get => (ApplicationSort)ConfigurationState.Instance.UI.ApplicationSort.Value;
+        get => _sortMode;
         private set
         {
-            ConfigurationState.Instance.UI.ApplicationSort.Value = (int)value;
+            _sortMode = value;
 
             OnPropertyChanged();
             OnPropertyChanged(nameof(SortName));
@@ -490,12 +497,14 @@ internal partial class MainWindowViewModel : BaseModel
         }
     }
 
+    private int _gridSizeScale;
+
     public int GridSizeScale
     {
-        get => ConfigurationState.Instance.UI.GridSize;
+        get => _gridSizeScale;
         set
         {
-            ConfigurationState.Instance.UI.GridSize.Value = value;
+            _gridSizeScale = value;
 
             if (value < 2)
             {
@@ -509,7 +518,6 @@ internal partial class MainWindowViewModel : BaseModel
             OnPropertyChanged(nameof(IsGridHuge));
             OnPropertyChanged(nameof(ListItemSelectorSize));
             OnPropertyChanged(nameof(GridItemSelectorSize));
-            OnPropertyChanged(nameof(ShowNames));
         }
     }
 
@@ -532,12 +540,14 @@ internal partial class MainWindowViewModel : BaseModel
         }
     }
 
+    private bool _isAscending;
+
     public bool IsAscending
     {
-        get => ConfigurationState.Instance.UI.IsAscendingOrder;
+        get => _isAscending;
         private set
         {
-            ConfigurationState.Instance.UI.IsAscendingOrder.Value = value;
+            _isAscending = value;
 
             OnPropertyChanged();
             OnPropertyChanged(nameof(SortMode));
@@ -1070,11 +1080,6 @@ internal partial class MainWindowViewModel : BaseModel
     public void ChangeLanguage(object languageCode)
     {
         LocaleManager.Instance.LoadLanguage((string)languageCode);
-
-        if (!IsDesignMode)
-        {
-            ConfigurationState.Instance.UI.LanguageCode.Value = (string)languageCode;
-        }
     }
 
     public async Task ManageProfiles()
