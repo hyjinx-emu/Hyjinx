@@ -7,6 +7,7 @@ on:
     paths:
       - 'src/**'
       - '.github/workflows/checks.yml'
+      - '.github/actions/**'
 
 permissions:
   contents: read
@@ -18,6 +19,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  validations:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Validate locale keys
+        uses: ./.github/actions/validate-locale-keys
+        with:
+          locales_path: src/Hyjinx/Assets/Locales
+          authoritative_source: en_US.json
+
   format:
     runs-on: ubuntu-latest
     
