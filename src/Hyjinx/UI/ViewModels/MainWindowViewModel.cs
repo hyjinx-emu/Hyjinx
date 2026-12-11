@@ -87,18 +87,18 @@ internal partial class MainWindowViewModel : BaseModel
         this.logger = logger;
         this.messenger = messenger;
 
-        Applications = new ObservableCollection<ApplicationData>();
-        Applications.ToObservableChangeSet()
-            .Filter(Filter)
-            .Sort(GetComparer())
-            .Bind(out _appsObservableList).AsObservableList();
-
         _rendererWaitEvent = new AutoResetEvent(false);
 
         if (!IsDesignMode)
         {
             LoadConfigurableHotKeys();
             LoadConfiguration(options.CurrentValue);
+
+            Applications = new();
+            Applications.ToObservableChangeSet()
+                .Filter(Filter)
+                .Sort(GetComparer())
+                .Bind(out _appsObservableList).AsObservableList();
         }
     }
 
@@ -440,13 +440,11 @@ internal partial class MainWindowViewModel : BaseModel
 
     public bool ShowNames
     {
-        get => _showNames && ConfigurationState.Instance.UI.GridSize > 1; set
+        get => _showNames && GridSizeScale > 1;
+        set
         {
             _showNames = value;
-
             OnPropertyChanged();
-            OnPropertyChanged(nameof(GridSizeScale));
-            OnPropertyChanged(nameof(GridItemSelectorSize));
         }
     }
 
@@ -455,7 +453,7 @@ internal partial class MainWindowViewModel : BaseModel
     public ApplicationSort SortMode
     {
         get => _sortMode;
-        private set
+        set
         {
             _sortMode = value;
 
@@ -466,7 +464,7 @@ internal partial class MainWindowViewModel : BaseModel
 
     public int ListItemSelectorSize
     {
-        get => ConfigurationState.Instance.UI.GridSize.Value switch
+        get => GridSizeScale switch
         {
             1 => 78,
             2 => 100,
@@ -478,7 +476,7 @@ internal partial class MainWindowViewModel : BaseModel
 
     public int GridItemSelectorSize
     {
-        get => ConfigurationState.Instance.UI.GridSize.Value switch
+        get => GridSizeScale switch
         {
             1 => 120,
             2 => ShowNames ? 210 : 150,
@@ -509,6 +507,7 @@ internal partial class MainWindowViewModel : BaseModel
             OnPropertyChanged(nameof(IsGridHuge));
             OnPropertyChanged(nameof(ListItemSelectorSize));
             OnPropertyChanged(nameof(GridItemSelectorSize));
+            OnPropertyChanged(nameof(ShowNames));
         }
     }
 
@@ -528,20 +527,8 @@ internal partial class MainWindowViewModel : BaseModel
         };
     }
 
-    private bool _isAscending;
-
-    public bool IsAscending
-    {
-        get => _isAscending;
-        private set
-        {
-            _isAscending = value;
-
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(SortMode));
-            OnPropertyChanged(nameof(SortName));
-        }
-    }
+    [ObservableProperty]
+    public partial bool IsAscending { get; set; }
 
     public KeyGesture ShowUiKey
     {
@@ -598,10 +585,10 @@ internal partial class MainWindowViewModel : BaseModel
     public bool IsSortedByType => SortMode == ApplicationSort.FileType;
     public bool IsSortedBySize => SortMode == ApplicationSort.FileSize;
     public bool IsSortedByPath => SortMode == ApplicationSort.Path;
-    public bool IsGridSmall => ConfigurationState.Instance.UI.GridSize == 1;
-    public bool IsGridMedium => ConfigurationState.Instance.UI.GridSize == 2;
-    public bool IsGridLarge => ConfigurationState.Instance.UI.GridSize == 3;
-    public bool IsGridHuge => ConfigurationState.Instance.UI.GridSize == 4;
+    public bool IsGridSmall => GridSizeScale == 1;
+    public bool IsGridMedium => GridSizeScale == 2;
+    public bool IsGridLarge => GridSizeScale == 3;
+    public bool IsGridHuge => GridSizeScale == 4;
 
     private IComparer<ApplicationData> GetComparer() => SortMode switch
     {
@@ -1169,9 +1156,7 @@ internal partial class MainWindowViewModel : BaseModel
         var registrar = ApplicationServices.GetRequiredService<IGameConfigurationManager>();
         registrar.ApplyGameConfig(application.IdString);
 
-        await PerformanceCheckAsync();
-
-        SelectedIcon ??= ApplicationLibrary.GetApplicationIcon(application.Path, ConfigurationState.Instance.System.Language, application.Id);
+        SelectedIcon ??= ApplicationLibrary.GetApplicationIcon(application.Path, Options.CurrentValue.SystemLanguage, application.Id);
 
         PrepareLoadScreen();
 
@@ -1317,44 +1302,5 @@ internal partial class MainWindowViewModel : BaseModel
         }
 
         IsFullScreen = WindowState == WindowState.FullScreen;
-    }
-
-    private static async Task PerformanceCheckAsync()
-    {
-        if (ConfigurationState.Instance.Logger.EnableTrace.Value)
-        {
-            string mainMessage = LocaleManager.Instance[LocaleKeys.DialogPerformanceCheckLoggingEnabledMessage];
-            string secondaryMessage = LocaleManager.Instance[LocaleKeys.DialogPerformanceCheckLoggingEnabledConfirmMessage];
-
-            UserResult result = await ContentDialogHelper.CreateConfirmationDialog(
-                mainMessage,
-                secondaryMessage,
-                LocaleManager.Instance[LocaleKeys.InputDialogYes],
-                LocaleManager.Instance[LocaleKeys.InputDialogNo],
-                LocaleManager.Instance[LocaleKeys.HyjinxConfirm]);
-
-            if (result == UserResult.Yes)
-            {
-                ConfigurationState.Instance.Logger.EnableTrace.Value = false;
-            }
-        }
-
-        if (!string.IsNullOrWhiteSpace(ConfigurationState.Instance.Graphics.ShadersDumpPath.Value))
-        {
-            string mainMessage = LocaleManager.Instance[LocaleKeys.DialogPerformanceCheckShaderDumpEnabledMessage];
-            string secondaryMessage = LocaleManager.Instance[LocaleKeys.DialogPerformanceCheckShaderDumpEnabledConfirmMessage];
-
-            UserResult result = await ContentDialogHelper.CreateConfirmationDialog(
-                mainMessage,
-                secondaryMessage,
-                LocaleManager.Instance[LocaleKeys.InputDialogYes],
-                LocaleManager.Instance[LocaleKeys.InputDialogNo],
-                LocaleManager.Instance[LocaleKeys.HyjinxConfirm]);
-
-            if (result == UserResult.Yes)
-            {
-                ConfigurationState.Instance.Graphics.ShadersDumpPath.Value = "";
-            }
-        }
     }
 }
