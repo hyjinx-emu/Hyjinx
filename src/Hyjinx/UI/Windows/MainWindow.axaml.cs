@@ -226,13 +226,12 @@ internal partial class MainWindow : StyleableWindow
         LibHacHorizonManager.InitializeBcatServer();
         LibHacHorizonManager.InitializeSystemClients();
 
-        IntegrityCheckLevel checkLevel = ConfigurationState.Instance.System.EnableFsIntegrityChecks
-            ? IntegrityCheckLevel.ErrorOnInvalid
-            : IntegrityCheckLevel.None;
+        IntegrityCheckLevel checkLevel = ViewModel.Options.CurrentValue.EnableFsIntegrityChecks ?
+            IntegrityCheckLevel.ErrorOnInvalid : IntegrityCheckLevel.None;
 
         ApplicationLibrary = new ApplicationLibrary(VirtualFileSystem, checkLevel)
         {
-            DesiredLanguage = ConfigurationState.Instance.System.Language,
+            DesiredLanguage = ViewModel.Options.CurrentValue.SystemLanguage
         };
 
         // Save data created before we supported extra data in directory save data will not work properly if
@@ -391,7 +390,7 @@ internal partial class MainWindow : StyleableWindow
 
     private void SetWindowSizePosition()
     {
-        if (!ConfigurationState.Instance.RememberWindowState)
+        if (!ViewModel.Options.CurrentValue.RememberWindowState)
         {
             ViewModel.WindowHeight = (720 + StatusBarHeight + MenuBarHeight) * Program.WindowScaleFactor;
             ViewModel.WindowWidth = 1280 * Program.WindowScaleFactor;
@@ -402,13 +401,13 @@ internal partial class MainWindow : StyleableWindow
             return;
         }
 
-        PixelPoint savedPoint = new(ConfigurationState.Instance.UI.WindowStartup.WindowPositionX,
-                                    ConfigurationState.Instance.UI.WindowStartup.WindowPositionY);
+        PixelPoint savedPoint = new(ViewModel.Options.CurrentValue.WindowStartup.WindowPositionX,
+                                    ViewModel.Options.CurrentValue.WindowStartup.WindowPositionY);
 
-        ViewModel.WindowHeight = ConfigurationState.Instance.UI.WindowStartup.WindowSizeHeight * Program.WindowScaleFactor;
-        ViewModel.WindowWidth = ConfigurationState.Instance.UI.WindowStartup.WindowSizeWidth * Program.WindowScaleFactor;
+        ViewModel.WindowHeight = ViewModel.Options.CurrentValue.WindowStartup.WindowSizeHeight * Program.WindowScaleFactor;
+        ViewModel.WindowWidth = ViewModel.Options.CurrentValue.WindowStartup.WindowSizeWidth * Program.WindowScaleFactor;
 
-        ViewModel.WindowState = ConfigurationState.Instance.UI.WindowStartup.WindowMaximized.Value ? WindowState.Maximized : WindowState.Normal;
+        ViewModel.WindowState = ViewModel.Options.CurrentValue.WindowStartup.WindowMaximized ? WindowState.Maximized : WindowState.Normal;
 
         if (CheckScreenBounds(savedPoint))
         {
@@ -567,7 +566,7 @@ internal partial class MainWindow : StyleableWindow
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        if (!ViewModel.IsClosing && ViewModel.AppHost != null && ConfigurationState.Instance.ShowConfirmExit)
+        if (!ViewModel.IsClosing && ViewModel.AppHost != null && ViewModel.Options.CurrentValue.ShowConfirmExit)
         {
             e.Cancel = true;
 
@@ -599,7 +598,7 @@ internal partial class MainWindow : StyleableWindow
             return;
         }
 
-        if (ConfigurationState.Instance.RememberWindowState)
+        if (ViewModel.Options.CurrentValue.RememberWindowState)
         {
             SaveWindowSizePosition();
         }
@@ -671,8 +670,8 @@ internal partial class MainWindow : StyleableWindow
 
         Thread applicationLibraryThread = new(() =>
         {
-            ApplicationLibrary.DesiredLanguage = ConfigurationState.Instance.System.Language;
-            ApplicationLibrary.LoadApplications(ConfigurationState.Instance.UI.GameDirs);
+            ApplicationLibrary.DesiredLanguage = ViewModel.Options.CurrentValue.SystemLanguage;
+            ApplicationLibrary.LoadApplications(ViewModel.Options.CurrentValue.GameDirs);
 
             _isLoading = false;
         })
