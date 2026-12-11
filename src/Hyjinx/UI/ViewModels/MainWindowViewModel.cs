@@ -259,24 +259,21 @@ internal partial class MainWindowViewModel : BaseModel
     [ObservableProperty]
     public partial string LastScannedAmiiboId { get; set; }
 
-    public ApplicationData SelectedApplication
+    public ApplicationData? SelectedApplication
     {
-        get
+        get => Glyph switch
         {
-            return Glyph switch
-            {
-                Glyph.List => ListSelectedApplication,
-                Glyph.Grid => GridSelectedApplication,
-                _ => null,
-            };
-        }
+            Glyph.List => ListSelectedApplication,
+            Glyph.Grid => GridSelectedApplication,
+            _ => null,
+        };
     }
 
-    public bool OpenUserSaveDirectoryEnabled => !SelectedApplication.ControlHolder.ByteSpan.IsZeros() && SelectedApplication.ControlHolder.Value.UserAccountSaveDataSize > 0;
+    public bool OpenUserSaveDirectoryEnabled => SelectedApplication != null && !SelectedApplication.ControlHolder.ByteSpan.IsZeros() && SelectedApplication.ControlHolder.Value.UserAccountSaveDataSize > 0;
 
-    public bool OpenDeviceSaveDirectoryEnabled => !SelectedApplication.ControlHolder.ByteSpan.IsZeros() && SelectedApplication.ControlHolder.Value.DeviceSaveDataSize > 0;
+    public bool OpenDeviceSaveDirectoryEnabled => SelectedApplication != null && !SelectedApplication.ControlHolder.ByteSpan.IsZeros() && SelectedApplication.ControlHolder.Value.DeviceSaveDataSize > 0;
 
-    public bool OpenBcatSaveDirectoryEnabled => !SelectedApplication.ControlHolder.ByteSpan.IsZeros() && SelectedApplication.ControlHolder.Value.BcatDeliveryCacheStorageSize > 0;
+    public bool OpenBcatSaveDirectoryEnabled => SelectedApplication != null && !SelectedApplication.ControlHolder.ByteSpan.IsZeros() && SelectedApplication.ControlHolder.Value.BcatDeliveryCacheStorageSize > 0;
 
     [ObservableProperty]
     public partial string LoadHeading { get; set; }
@@ -341,7 +338,7 @@ internal partial class MainWindowViewModel : BaseModel
         {
             _volume = value;
 
-            if (_isGameRunning)
+            if (IsGameRunning)
             {
                 AppHost.Device.SetVolume(_volume);
             }
@@ -469,32 +466,26 @@ internal partial class MainWindowViewModel : BaseModel
 
     public int ListItemSelectorSize
     {
-        get
+        get => ConfigurationState.Instance.UI.GridSize.Value switch
         {
-            return ConfigurationState.Instance.UI.GridSize.Value switch
-            {
-                1 => 78,
-                2 => 100,
-                3 => 120,
-                4 => 140,
-                _ => 16,
-            };
-        }
+            1 => 78,
+            2 => 100,
+            3 => 120,
+            4 => 140,
+            _ => 16,
+        };
     }
 
     public int GridItemSelectorSize
     {
-        get
+        get => ConfigurationState.Instance.UI.GridSize.Value switch
         {
-            return ConfigurationState.Instance.UI.GridSize.Value switch
-            {
-                1 => 120,
-                2 => ShowNames ? 210 : 150,
-                3 => ShowNames ? 240 : 180,
-                4 => ShowNames ? 280 : 220,
-                _ => 16,
-            };
-        }
+            1 => 120,
+            2 => ShowNames ? 210 : 150,
+            3 => ShowNames ? 240 : 180,
+            4 => ShowNames ? 280 : 220,
+            _ => 16,
+        };
     }
 
     private int _gridSizeScale;
@@ -523,21 +514,18 @@ internal partial class MainWindowViewModel : BaseModel
 
     public string SortName
     {
-        get
+        get => SortMode switch
         {
-            return SortMode switch
-            {
-                ApplicationSort.Title => LocaleManager.Instance[LocaleKeys.GameListHeaderApplication],
-                ApplicationSort.Developer => LocaleManager.Instance[LocaleKeys.GameListHeaderDeveloper],
-                ApplicationSort.LastPlayed => LocaleManager.Instance[LocaleKeys.GameListHeaderLastPlayed],
-                ApplicationSort.TotalTimePlayed => LocaleManager.Instance[LocaleKeys.GameListHeaderTimePlayed],
-                ApplicationSort.FileType => LocaleManager.Instance[LocaleKeys.GameListHeaderFileExtension],
-                ApplicationSort.FileSize => LocaleManager.Instance[LocaleKeys.GameListHeaderFileSize],
-                ApplicationSort.Path => LocaleManager.Instance[LocaleKeys.GameListHeaderPath],
-                ApplicationSort.Favorite => LocaleManager.Instance[LocaleKeys.CommonFavorite],
-                _ => string.Empty,
-            };
-        }
+            ApplicationSort.Title => LocaleManager.Instance[LocaleKeys.GameListHeaderApplication],
+            ApplicationSort.Developer => LocaleManager.Instance[LocaleKeys.GameListHeaderDeveloper],
+            ApplicationSort.LastPlayed => LocaleManager.Instance[LocaleKeys.GameListHeaderLastPlayed],
+            ApplicationSort.TotalTimePlayed => LocaleManager.Instance[LocaleKeys.GameListHeaderTimePlayed],
+            ApplicationSort.FileType => LocaleManager.Instance[LocaleKeys.GameListHeaderFileExtension],
+            ApplicationSort.FileSize => LocaleManager.Instance[LocaleKeys.GameListHeaderFileSize],
+            ApplicationSort.Path => LocaleManager.Instance[LocaleKeys.GameListHeaderPath],
+            ApplicationSort.Favorite => LocaleManager.Instance[LocaleKeys.CommonFavorite],
+            _ => string.Empty,
+        };
     }
 
     private bool _isAscending;
@@ -615,29 +603,26 @@ internal partial class MainWindowViewModel : BaseModel
     public bool IsGridLarge => ConfigurationState.Instance.UI.GridSize == 3;
     public bool IsGridHuge => ConfigurationState.Instance.UI.GridSize == 4;
 
-    private IComparer<ApplicationData> GetComparer()
+    private IComparer<ApplicationData> GetComparer() => SortMode switch
     {
-        return SortMode switch
-        {
 #pragma warning disable IDE0055 // Disable formatting
-            ApplicationSort.Title           => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.Name)
-                                                           : SortExpressionComparer<ApplicationData>.Descending(app => app.Name),
-            ApplicationSort.Developer       => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.Developer)
-                                                           : SortExpressionComparer<ApplicationData>.Descending(app => app.Developer),
-            ApplicationSort.LastPlayed      => new LastPlayedSortComparer(IsAscending),
-            ApplicationSort.TotalTimePlayed => new TimePlayedSortComparer(IsAscending),
-            ApplicationSort.FileType        => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.FileExtension)
-                                                           : SortExpressionComparer<ApplicationData>.Descending(app => app.FileExtension),
-            ApplicationSort.FileSize        => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.FileSize)
-                                                           : SortExpressionComparer<ApplicationData>.Descending(app => app.FileSize),
-            ApplicationSort.Path            => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.Path)
-                                                           : SortExpressionComparer<ApplicationData>.Descending(app => app.Path),
-            ApplicationSort.Favorite        => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => new AppListFavoriteComparable(app))
-                                                            : SortExpressionComparer<ApplicationData>.Descending(app => new AppListFavoriteComparable(app)),
-            _ => null,
+        ApplicationSort.Title           => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.Name)
+                                                        : SortExpressionComparer<ApplicationData>.Descending(app => app.Name),
+        ApplicationSort.Developer       => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.Developer)
+                                                        : SortExpressionComparer<ApplicationData>.Descending(app => app.Developer),
+        ApplicationSort.LastPlayed      => new LastPlayedSortComparer(IsAscending),
+        ApplicationSort.TotalTimePlayed => new TimePlayedSortComparer(IsAscending),
+        ApplicationSort.FileType        => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.FileExtension)
+                                                        : SortExpressionComparer<ApplicationData>.Descending(app => app.FileExtension),
+        ApplicationSort.FileSize        => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.FileSize)
+                                                        : SortExpressionComparer<ApplicationData>.Descending(app => app.FileSize),
+        ApplicationSort.Path            => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.Path)
+                                                        : SortExpressionComparer<ApplicationData>.Descending(app => app.Path),
+        ApplicationSort.Favorite        => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => new AppListFavoriteComparable(app))
+                                                        : SortExpressionComparer<ApplicationData>.Descending(app => new AppListFavoriteComparable(app)),
+        _ => throw new NotSupportedException($"The sort mode '{SortMode}' is not supported.")
 #pragma warning restore IDE0055
         };
-    }
 
     public void RefreshView()
     {
