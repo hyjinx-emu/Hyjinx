@@ -14,9 +14,13 @@ runs:
   using: "composite"
   steps:
     - name: Compare locale keys
-      shell: bash
+      shell: pwsh
       working-directory: ${{ github.workspace }}
       env:
         LOCALES_PATH: ${{ inputs.locales_path }}
         AUTHORITATIVE_SOURCE: ${{ inputs.authoritative_source }}
-      run: python3 "${{ github.action_path }}/scripts/validate_locale_keys.py" "$LOCALES_PATH" "$AUTHORITATIVE_SOURCE"
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        & (Join-Path $env:ACTION_PATH 'scripts/validate_locale_keys.ps1') `
+          -LocalesPath $env:LOCALES_PATH `
+          -AuthoritativeSource $env:AUTHORITATIVE_SOURCE
