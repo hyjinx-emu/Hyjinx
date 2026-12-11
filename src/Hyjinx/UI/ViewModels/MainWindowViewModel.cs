@@ -47,12 +47,14 @@ using ShaderCacheLoadingState = Hyjinx.Graphics.Gpu.Shader.ShaderCacheState;
 
 namespace Hyjinx.Ava.UI.ViewModels;
 
-internal partial class MainWindowViewModel : BaseModel
+internal partial class MainWindowViewModel : BaseModel, IDisposable
 {
     private const int HotKeyPressDelayMs = 500;
 
     private readonly ILogger<MainWindowViewModel> logger;
     private readonly Messenger messenger;
+    private readonly AutoResetEvent _rendererWaitEvent;
+    private readonly IDisposable? _onOptionsChangedSubscription;
 
     private string _searchText;
     private Timer _searchTimer;
@@ -68,7 +70,7 @@ internal partial class MainWindowViewModel : BaseModel
     private float _volume;
 
     private ApplicationData _currentApplicationData;
-    private readonly AutoResetEvent _rendererWaitEvent;
+
 
     [ObservableProperty]
     public partial ApplicationData ListSelectedApplication { get; set; }
@@ -91,7 +93,9 @@ internal partial class MainWindowViewModel : BaseModel
 
         if (!IsDesignMode)
         {
-            LoadConfigurableHotKeys();
+            _onOptionsChangedSubscription = options.OnChange(OnOptionsChanged);
+
+            LoadConfigurableHotKeys(options.CurrentValue);
             LoadConfiguration(options.CurrentValue);
 
             Applications = new();
@@ -100,6 +104,32 @@ internal partial class MainWindowViewModel : BaseModel
                 .Sort(GetComparer())
                 .Bind(out _appsObservableList).AsObservableList();
         }
+    }
+
+    ~MainWindowViewModel()
+    {
+        Dispose(false);
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _onOptionsChangedSubscription?.Dispose();
+            _searchTimer?.Dispose();
+            _rendererWaitEvent.Dispose();
+        }
+    }
+
+    private void OnOptionsChanged(ConfigurationFileFormat config)
+    {
+        LoadConfigurableHotKeys(config);
     }
 
     private void LoadConfiguration(ConfigurationFileFormat config)
@@ -912,19 +942,19 @@ internal partial class MainWindowViewModel : BaseModel
         emulationContext.Gpu.ShaderCacheStateChanged += ProgressHandler;
     }
 
-    public void LoadConfigurableHotKeys()
+    private void LoadConfigurableHotKeys(ConfigurationFileFormat config)
     {
-        if (AvaloniaKeyboardMappingHelper.TryGetAvaKey((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.ShowUI, out var showUiKey))
+        if (AvaloniaKeyboardMappingHelper.TryGetAvaKey((Key)config.Hotkeys.ShowUI, out var showUiKey))
         {
             ShowUiKey = new KeyGesture(showUiKey);
         }
 
-        if (AvaloniaKeyboardMappingHelper.TryGetAvaKey((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.Screenshot, out var screenshotKey))
+        if (AvaloniaKeyboardMappingHelper.TryGetAvaKey((Key)config.Hotkeys.Screenshot, out var screenshotKey))
         {
             ScreenshotKey = new KeyGesture(screenshotKey);
         }
 
-        if (AvaloniaKeyboardMappingHelper.TryGetAvaKey((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.Pause, out var pauseKey))
+        if (AvaloniaKeyboardMappingHelper.TryGetAvaKey((Key)config.Hotkeys.Pause, out var pauseKey))
         {
             PauseKey = new KeyGesture(pauseKey);
         }
