@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Hyjinx.Ava.Configuration;
+using Hyjinx.Ava.Configuration.UI;
 using Hyjinx.Ava.Emulation;
 using Hyjinx.Ava.Emulation.Library;
 using Hyjinx.Ava.UI.Helpers;
@@ -16,7 +17,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using static Hyjinx.Ava.Configuration.ConfigurationState.UISection;
 
 namespace Hyjinx.Ava.UI.Views.Main;
 
@@ -28,21 +28,18 @@ internal partial class MainMenuBarView : UserControl
     public MainMenuBarView()
     {
         InitializeComponent();
-
-        ToggleFileTypesMenuItem.ItemsSource = GenerateToggleFileTypeItems();
-        ChangeLanguageMenuItem.ItemsSource = GenerateLanguageMenuItems();
     }
 
     private CheckBox[] GenerateToggleFileTypeItems()
     {
-        static bool GetConfigValue(FileTypes type, ShownFileTypeSettings config) => type switch
+        static bool GetConfigValue(FileTypes type, ShownFileTypes config) => type switch
         {
-            FileTypes.NSP => config.NSP.Value,
-            FileTypes.PFS0 => config.PFS0.Value,
-            FileTypes.XCI => config.XCI.Value,
-            FileTypes.NCA => config.NCA.Value,
-            FileTypes.NRO => config.NRO.Value,
-            FileTypes.NSO => config.NSO.Value,
+            FileTypes.NSP => config.NSP,
+            FileTypes.PFS0 => config.PFS0,
+            FileTypes.XCI => config.XCI,
+            FileTypes.NCA => config.NCA,
+            FileTypes.NRO => config.NRO,
+            FileTypes.NSO => config.NSO,
             _ => throw new NotSupportedException($"The value '{type}' is not supported.")
         };
 
@@ -54,7 +51,7 @@ internal partial class MainMenuBarView : UserControl
             checkBoxes.Add(new CheckBox
             {
                 Content = $".{fileName}",
-                IsChecked = GetConfigValue((FileTypes)item, ConfigurationState.Instance.UI.ShownFileTypes),
+                IsChecked = GetConfigValue((FileTypes)item, ViewModel.Options.CurrentValue.ShownFileTypes),
                 Command = MiniCommand.Create(() => Window.ToggleFileType(fileName)),
             });
         }
@@ -110,6 +107,9 @@ internal partial class MainMenuBarView : UserControl
 
         ViewModel = Window.ViewModel;
         DataContext = ViewModel;
+
+        ToggleFileTypesMenuItem.ItemsSource = GenerateToggleFileTypeItems();
+        ChangeLanguageMenuItem.ItemsSource = GenerateLanguageMenuItems();
     }
 
     private async void StopEmulation_Click(object sender, RoutedEventArgs e)
