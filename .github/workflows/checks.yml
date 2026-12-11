@@ -8,6 +8,7 @@ on:
       - 'src/**'
       - '.github/workflows/checks.yml'
       - '.github/actions/**'
+  push:
 
 permissions:
   contents: read
