@@ -447,6 +447,7 @@ internal partial class MainWindow : StyleableWindow
         config.ApplicationSort = (int)ViewModel.SortMode;
         config.GridSize = ViewModel.GridSizeScale;
         config.IsAscendingOrder = ViewModel.IsAscending;
+        config.DockedMode = ViewModel.DockedMode;
 
         if (WindowState == WindowState.Maximized)
         {

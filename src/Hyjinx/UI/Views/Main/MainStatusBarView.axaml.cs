@@ -42,7 +42,10 @@ internal partial class MainStatusBarView : UserControl
 
     private void DockedStatus_PointerReleased(object sender, PointerReleasedEventArgs e)
     {
-        ConfigurationState.Instance.System.EnableDockedMode.Value = !ConfigurationState.Instance.System.EnableDockedMode.Value;
+        Window.ViewModel.ToggleDockedMode();
+
+        Logger.DefaultLogger.LogInformation(new EventId((int)LogClass.Application, nameof(LogClass.Application)),
+            "Docked mode toggled to: {EnableDockedMode}", Window.ViewModel.DockedMode ? "On" : "Off");
     }
 
     private void AspectRatioStatus_OnClick(object sender, RoutedEventArgs e)

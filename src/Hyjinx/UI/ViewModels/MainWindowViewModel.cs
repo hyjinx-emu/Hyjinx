@@ -142,6 +142,7 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
         SortMode = (ApplicationSort)config.ApplicationSort;
         GridSizeScale = config.GridSize;
         IsAscending = config.IsAscendingOrder;
+        DockedMode = config.DockedMode;
     }
 
     public void Initialize(
@@ -1057,11 +1058,16 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
         }
     }
 
-    public void ToggleDockMode()
+    [ObservableProperty]
+    public partial bool DockedMode { get; set; }
+
+    public void ToggleDockedMode()
     {
+        DockedMode = !DockedMode;
+
         if (IsGameRunning)
         {
-            ConfigurationState.Instance.System.EnableDockedMode.Value = !ConfigurationState.Instance.System.EnableDockedMode.Value;
+            AppHost?.Device.System.ChangeDockedModeState(DockedMode);
         }
     }
 
