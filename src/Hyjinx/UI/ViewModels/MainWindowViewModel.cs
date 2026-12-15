@@ -200,7 +200,7 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
     public partial Cursor Cursor { get; set; }
 
     private ReadOnlyObservableCollection<ApplicationData> _appsObservableList;
-    
+
     public ReadOnlyObservableCollection<ApplicationData> AppsObservableList
     {
         get => _appsObservableList;
@@ -395,7 +395,7 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
     public partial bool IsActive { get; set; }
 
     [ObservableProperty]
-    public partial bool ShowContent { get; set; } = true;    
+    public partial bool ShowContent { get; set; } = true;
 
     public bool IsAppletMenuActive
     {

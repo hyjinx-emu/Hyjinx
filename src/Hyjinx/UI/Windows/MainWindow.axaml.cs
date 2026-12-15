@@ -229,10 +229,7 @@ internal partial class MainWindow : StyleableWindow
         IntegrityCheckLevel checkLevel = ViewModel.Options.CurrentValue.EnableFsIntegrityChecks ?
             IntegrityCheckLevel.ErrorOnInvalid : IntegrityCheckLevel.None;
 
-        ApplicationLibrary = new ApplicationLibrary(VirtualFileSystem, checkLevel)
-        {
-            DesiredLanguage = ViewModel.Options.CurrentValue.SystemLanguage
-        };
+        ApplicationLibrary = new ApplicationLibrary(ViewModel.Options, VirtualFileSystem, checkLevel);
 
         // Save data created before we supported extra data in directory save data will not work properly if
         // given empty extra data. Luckily some of that extra data can be created using the data from the
@@ -670,15 +667,14 @@ internal partial class MainWindow : StyleableWindow
 
         Thread applicationLibraryThread = new(() =>
         {
-            ApplicationLibrary.DesiredLanguage = ViewModel.Options.CurrentValue.SystemLanguage;
             ApplicationLibrary.LoadApplications(ViewModel.Options.CurrentValue.GameDirs);
-
             _isLoading = false;
         })
         {
             Name = "GUI.ApplicationLibraryThread",
             IsBackground = true,
         };
+
         applicationLibraryThread.Start();
     }
 }
