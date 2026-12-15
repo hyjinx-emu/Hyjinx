@@ -433,7 +433,11 @@ internal class EmulationHost
 
         DisplaySleep.Prevent();
 
-        NpadManager.Initialize(Device, ConfigurationState.Instance.Hid.InputConfig, ConfigurationState.Instance.Hid.EnableKeyboard, ConfigurationState.Instance.Hid.EnableMouse);
+        NpadManager.Initialize(Device,
+            [.. _viewModel.Options.CurrentValue.InputOptions.KeyboardBindings, .. _viewModel.Options.CurrentValue.InputOptions.ControllerBindings],
+            _viewModel.Options.CurrentValue.EnableKeyboard,
+            _viewModel.Options.CurrentValue.EnableMouse);
+
         TouchScreenManager.Initialize(Device);
 
         _viewModel.IsGameRunning = true;
