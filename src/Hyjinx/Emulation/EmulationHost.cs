@@ -118,9 +118,7 @@ internal class EmulationHost
         ForceChangeCursor
     };
 
-    private CursorStates _cursorState = !ConfigurationState.Instance.Hid.EnableMouse.Value ?
-        CursorStates.CursorIsVisible : CursorStates.CursorIsHidden;
-
+    private CursorStates _cursorState;
     private bool _isStopped;
     private bool _isActive;
     private bool _renderingStarted;
@@ -171,9 +169,11 @@ internal class EmulationHost
         _userChannelPersistence = userChannelPersistence;
         _renderingThread = new Thread(RenderLoop) { Name = "GUI.RenderThread" };
         _lastCursorMoveTime = Stopwatch.GetTimestamp();
-        _glLogLevel = ConfigurationState.Instance.Logger.GraphicsDebugLevel;
+        _glLogLevel = viewmodel.Options.CurrentValue.LoggingGraphicsDebugLevel;
         _topLevel = topLevel;
         _messenger = mesenger;
+        _cursorState = viewmodel.Options.CurrentValue.EnableMouse ?
+            CursorStates.CursorIsVisible : CursorStates.CursorIsHidden;
 
         _inputManager.SetMouseDriver(new AvaloniaMouseDriver(_topLevel, renderer));
 
@@ -697,7 +697,7 @@ internal class EmulationHost
                 Vk.GetApi(),
                 (RendererHost.EmbeddedWindow as EmbeddedWindowVulkan).CreateSurface,
                 VulkanHelper.GetRequiredInstanceExtensions,
-                ConfigurationState.Instance.Graphics.PreferredGpu.Value);
+                _viewModel.Options.CurrentValue.PreferredGpu);
         }
         else
         {
@@ -945,7 +945,7 @@ internal class EmulationHost
 
     public async Task ShowExitPrompt()
     {
-        bool shouldExit = !ConfigurationState.Instance.ShowConfirmExit;
+        bool shouldExit = !_viewModel.Options.CurrentValue.ShowConfirmExit;
         if (!shouldExit)
         {
             if (_dialogShown)
@@ -981,15 +981,14 @@ internal class EmulationHost
 
             if (_isCursorInRenderer && !_viewModel.ShowLoadProgress)
             {
-                if (ConfigurationState.Instance.Hid.EnableMouse.Value)
+                if (_viewModel.Options.CurrentValue.EnableMouse)
                 {
-                    isCursorVisible = ConfigurationState.Instance.HideCursor.Value == HideCursorMode.Never;
+                    isCursorVisible = _viewModel.Options.CurrentValue.HideCursor == HideCursorMode.Never;
                 }
                 else
                 {
-                    isCursorVisible = ConfigurationState.Instance.HideCursor.Value == HideCursorMode.Never ||
-                        (ConfigurationState.Instance.HideCursor.Value == HideCursorMode.OnIdle &&
-                        Stopwatch.GetTimestamp() - _lastCursorMoveTime < CursorHideIdleTime * Stopwatch.Frequency);
+                    isCursorVisible = _viewModel.Options.CurrentValue.HideCursor == HideCursorMode.Never ||
+                        (_viewModel.Options.CurrentValue.HideCursor == HideCursorMode.OnIdle && Stopwatch.GetTimestamp() - _lastCursorMoveTime < CursorHideIdleTime * Stopwatch.Frequency);
                 }
             }
 
@@ -1088,7 +1087,7 @@ internal class EmulationHost
         // Touchscreen.
         bool hasTouch = false;
 
-        if (_viewModel.IsActive && !ConfigurationState.Instance.Hid.EnableMouse.Value)
+        if (_viewModel.IsActive && !_viewModel.Options.CurrentValue.EnableMouse)
         {
             hasTouch = TouchScreenManager.Update(true, (_inputManager.MouseDriver as AvaloniaMouseDriver).IsButtonPressed(MouseButton.Button1), ConfigurationState.Instance.Graphics.AspectRatio.Value.ToFloat());
         }
