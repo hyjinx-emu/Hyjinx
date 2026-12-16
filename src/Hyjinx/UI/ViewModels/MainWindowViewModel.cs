@@ -143,6 +143,8 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
             AppHost.ChangeMultiplayerMode(config.MultiplayerMode);
             AppHost.ChangeLanInterfaceId(config.MultiplayerLanInterfaceId);
             AppHost.ChangeAntiAliasing(config.AntiAliasing);
+            AppHost.ChangeScalingFilter(config.ScalingFilter);
+            AppHost.ChangeScalingFilterLevel(config.ScalingFilterLevel);
         }
     }
 

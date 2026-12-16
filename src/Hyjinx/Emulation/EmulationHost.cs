@@ -203,9 +203,6 @@ internal class EmulationHost
             _defaultCursorWin = CreateArrowCursor();
         }
 
-        ConfigurationState.Instance.Graphics.ScalingFilter.Event += UpdateScalingFilter;
-        ConfigurationState.Instance.Graphics.ScalingFilterLevel.Event += UpdateScalingFilterLevel;
-
         _gpuCancellationTokenSource = new CancellationTokenSource();
         _gpuDoneEvent = new ManualResetEvent(false);
     }
@@ -273,16 +270,27 @@ internal class EmulationHost
         _cursorState = CursorStates.ForceChangeCursor;
     }
 
-    private void UpdateScalingFilterLevel(object sender, ReactiveEventArgs<int> e)
+    private int _scalingFilterLevel;
+    private ScalingFilter _scalingFilter;
+
+    public void ChangeScalingFilterLevel(int value)
     {
-        _renderer.Window?.SetScalingFilter((Graphics.GAL.ScalingFilter)ConfigurationState.Instance.Graphics.ScalingFilter.Value);
-        _renderer.Window?.SetScalingFilterLevel(ConfigurationState.Instance.Graphics.ScalingFilterLevel.Value);
+        _scalingFilterLevel = value;
+
+        RefreshScalingFilter();
     }
 
-    private void UpdateScalingFilter(object sender, ReactiveEventArgs<ScalingFilter> e)
+    public void ChangeScalingFilter(ScalingFilter value)
     {
-        _renderer.Window?.SetScalingFilter((Graphics.GAL.ScalingFilter)ConfigurationState.Instance.Graphics.ScalingFilter.Value);
-        _renderer.Window?.SetScalingFilterLevel(ConfigurationState.Instance.Graphics.ScalingFilterLevel.Value);
+        _scalingFilter = value;
+
+        RefreshScalingFilter();
+    }
+
+    private void RefreshScalingFilter()
+    {
+        _renderer.Window.SetScalingFilter((Graphics.GAL.ScalingFilter)_scalingFilter);
+        _renderer.Window.SetScalingFilterLevel(_scalingFilterLevel);
     }
 
     public void ChangeColorSpacePassthrough(bool value)
@@ -556,9 +564,6 @@ internal class EmulationHost
             MainWindowViewModel.UpdateGameMetadata(programId);
         }
 
-        ConfigurationState.Instance.Graphics.ScalingFilter.Event -= UpdateScalingFilter;
-        ConfigurationState.Instance.Graphics.ScalingFilterLevel.Event -= UpdateScalingFilterLevel;
-
         _topLevel.PointerMoved -= TopLevel_PointerEnteredOrMoved;
         _topLevel.PointerEntered -= TopLevel_PointerEnteredOrMoved;
         _topLevel.PointerExited -= TopLevel_PointerExited;
@@ -829,8 +834,8 @@ internal class EmulationHost
         Device.Gpu.Renderer.Initialize(_glLogLevel);
 
         ChangeAntiAliasing(_viewModel.Options.CurrentValue.AntiAliasing);
-        _renderer.Window.SetScalingFilter((Graphics.GAL.ScalingFilter)ConfigurationState.Instance.Graphics.ScalingFilter.Value);
-        _renderer.Window.SetScalingFilterLevel(ConfigurationState.Instance.Graphics.ScalingFilterLevel.Value);
+        ChangeScalingFilter(_viewModel.Options.CurrentValue.ScalingFilter);
+        ChangeScalingFilterLevel(_viewModel.Options.CurrentValue.ScalingFilterLevel);
         ChangeColorSpacePassthrough(_viewModel.Options.CurrentValue.EnableColorSpacePassthrough);
 
         Width = (int)RendererHost.Bounds.Width;
