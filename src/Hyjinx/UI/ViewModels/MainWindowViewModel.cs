@@ -1196,7 +1196,7 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
 
         PrepareLoadScreen();
 
-        RendererHostControl = new RendererHost();
+        RendererHostControl = new RendererHost(Options);
 
         AppHost = new EmulationHost(
             RendererHostControl,

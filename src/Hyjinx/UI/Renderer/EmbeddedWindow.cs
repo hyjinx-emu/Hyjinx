@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Platform;
 using Hyjinx.Ava.Configuration;
 using Hyjinx.Ava.Emulation.Helper;
+using Microsoft.Extensions.Options;
 using SPB.Graphics;
 using SPB.Platform;
 using SPB.Platform.GLX;
@@ -16,8 +17,9 @@ using static Hyjinx.Ava.UI.Helpers.Win32NativeInterop;
 
 namespace Hyjinx.Ava.UI.Renderer;
 
-public class EmbeddedWindow : NativeControlHost
+public abstract class EmbeddedWindow : NativeControlHost
 {
+    protected IOptionsMonitor<ConfigurationFileFormat> Options { get; }
     private WindowProc _wndProcDelegate;
     private string _className;
 
@@ -34,8 +36,10 @@ public class EmbeddedWindow : NativeControlHost
     public event EventHandler<IntPtr> WindowCreated;
     public event EventHandler<Size> BoundsChanged;
 
-    public EmbeddedWindow()
+    public EmbeddedWindow(IOptionsMonitor<ConfigurationFileFormat> options)
     {
+        Options = options;
+
         this.GetObservable(BoundsProperty).Subscribe(StateChanged);
 
         Initialized += OnNativeEmbeddedWindowCreated;
@@ -116,7 +120,7 @@ public class EmbeddedWindow : NativeControlHost
     [SupportedOSPlatform("linux")]
     private IPlatformHandle CreateLinux(IPlatformHandle control)
     {
-        if (ConfigurationState.Instance.Graphics.GraphicsBackend.Value == GraphicsBackend.Vulkan)
+        if (Options.CurrentValue.GraphicsBackend == GraphicsBackend.Vulkan)
         {
             X11Window = new GLXWindow(new NativeHandle(X11.DefaultDisplay), new NativeHandle(control.Handle));
             X11Window.Hide();

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Hyjinx.Ava.Configuration;
+using Microsoft.Extensions.Options;
 using System;
 
 namespace Hyjinx.Ava.UI.Renderer;
@@ -12,17 +13,17 @@ public partial class RendererHost : UserControl, IDisposable
     public event EventHandler<EventArgs> WindowCreated;
     public event Action<object, Size> BoundsChanged;
 
-    public RendererHost()
+    public RendererHost(IOptionsMonitor<ConfigurationFileFormat> options)
     {
         InitializeComponent();
 
-        if (ConfigurationState.Instance.Graphics.GraphicsBackend.Value == GraphicsBackend.OpenGl)
+        if (options.CurrentValue.GraphicsBackend == GraphicsBackend.OpenGl)
         {
-            EmbeddedWindow = new EmbeddedWindowOpenGL();
+            EmbeddedWindow = new EmbeddedWindowOpenGL(options);
         }
         else
         {
-            EmbeddedWindow = new EmbeddedWindowVulkan();
+            EmbeddedWindow = new EmbeddedWindowVulkan(options);
         }
 
         Initialize();

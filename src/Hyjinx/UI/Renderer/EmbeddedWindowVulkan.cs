@@ -1,3 +1,5 @@
+using Hyjinx.Ava.Configuration;
+using Microsoft.Extensions.Options;
 using Silk.NET.Vulkan;
 using SPB.Graphics.Vulkan;
 using SPB.Platform.Metal;
@@ -10,6 +12,9 @@ namespace Hyjinx.Ava.UI.Renderer;
 
 public class EmbeddedWindowVulkan : EmbeddedWindow
 {
+    public EmbeddedWindowVulkan(IOptionsMonitor<ConfigurationFileFormat> options)
+        : base(options) { }
+
     public SurfaceKHR CreateSurface(Instance instance)
     {
         NativeWindowBase nativeWindowBase;
