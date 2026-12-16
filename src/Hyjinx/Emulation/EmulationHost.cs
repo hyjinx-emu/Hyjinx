@@ -1069,7 +1069,7 @@ internal class EmulationHost
 
         if (_viewModel.IsActive && !_viewModel.Options.CurrentValue.EnableMouse)
         {
-            hasTouch = TouchScreenManager.Update(true, (_inputManager.MouseDriver as AvaloniaMouseDriver).IsButtonPressed(MouseButton.Button1), ConfigurationState.Instance.Graphics.AspectRatio.Value.ToFloat());
+            hasTouch = TouchScreenManager.Update(true, (_inputManager.MouseDriver as AvaloniaMouseDriver).IsButtonPressed(MouseButton.Button1), Device.Configuration.AspectRatio.ToFloat());
         }
 
         if (!hasTouch)
