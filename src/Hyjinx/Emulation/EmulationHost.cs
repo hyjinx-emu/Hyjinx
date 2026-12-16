@@ -691,7 +691,7 @@ internal class EmulationHost
         // Initialize Renderer.
         IRenderer renderer;
 
-        if (ConfigurationState.Instance.Graphics.GraphicsBackend.Value == GraphicsBackend.Vulkan)
+        if (_viewModel.Options.CurrentValue.GraphicsBackend == GraphicsBackend.Vulkan)
         {
             renderer = new VulkanRenderer(
                 Vk.GetApi(),
@@ -704,7 +704,7 @@ internal class EmulationHost
             renderer = new OpenGLRenderer();
         }
 
-        BackendThreading threadingMode = ConfigurationState.Instance.Graphics.BackendThreading;
+        BackendThreading threadingMode = _viewModel.Options.CurrentValue.BackendThreading;
 
         var isGALThreaded = threadingMode == BackendThreading.On || (threadingMode == BackendThreading.Auto && renderer.PreferThreading);
         if (isGALThreaded)
@@ -716,7 +716,9 @@ internal class EmulationHost
         "Backend Threading ({threadingMode}): {isGALThreaded}", threadingMode, isGALThreaded);
 
         // Initialize Configuration.
-        var memoryConfiguration = ConfigurationState.Instance.System.ExpandRam.Value ? MemoryConfiguration.MemoryConfiguration8GiB : MemoryConfiguration.MemoryConfiguration4GiB;
+        var memoryConfiguration = _viewModel.Options.CurrentValue.ExpandRam
+            ? MemoryConfiguration.MemoryConfiguration8GiB
+            : MemoryConfiguration.MemoryConfiguration4GiB;
 
         HLEConfiguration configuration = new(VirtualFileSystem,
                                              _viewModel.LibHacHorizonManager,
@@ -727,21 +729,21 @@ internal class EmulationHost
                                              InitializeAudio(),
                                              memoryConfiguration,
                                              _viewModel.UiHandler,
-                                             (SystemLanguage)ConfigurationState.Instance.System.Language.Value,
-                                             (RegionCode)ConfigurationState.Instance.System.Region.Value,
-                                             ConfigurationState.Instance.Graphics.EnableVsync,
+                                             (SystemLanguage)_viewModel.Options.CurrentValue.SystemLanguage,
+                                             (RegionCode)_viewModel.Options.CurrentValue.SystemRegion,
+                                             _viewModel.Options.CurrentValue.EnableVsync,
                                              _viewModel.DockedMode,
-                                             ConfigurationState.Instance.System.EnablePtc,
+                                             _viewModel.Options.CurrentValue.EnablePtc,
                                              ConfigurationState.Instance.System.EnableInternetAccess,
-                                             ConfigurationState.Instance.System.EnableFsIntegrityChecks ? IntegrityCheckLevel.ErrorOnInvalid : IntegrityCheckLevel.None,
-                                             ConfigurationState.Instance.System.FsGlobalAccessLogMode,
-                                             ConfigurationState.Instance.System.SystemTimeOffset,
-                                             ConfigurationState.Instance.System.TimeZone,
-                                             ConfigurationState.Instance.System.MemoryManagerMode,
+                                             _viewModel.Options.CurrentValue.EnableFsIntegrityChecks ? IntegrityCheckLevel.ErrorOnInvalid : IntegrityCheckLevel.None,
+                                             _viewModel.Options.CurrentValue.FsGlobalAccessLogMode,
+                                             _viewModel.Options.CurrentValue.SystemTimeOffset,
+                                             _viewModel.Options.CurrentValue.SystemTimeZone,
+                                             _viewModel.Options.CurrentValue.MemoryManagerMode,
                                              ConfigurationState.Instance.System.IgnoreMissingServices,
                                              ConfigurationState.Instance.Graphics.AspectRatio,
                                              ConfigurationState.Instance.System.AudioVolume,
-                                             ConfigurationState.Instance.System.UseHypervisor,
+                                             _viewModel.Options.CurrentValue.UseHypervisor,
                                              ConfigurationState.Instance.Multiplayer.LanInterfaceId.Value,
                                              ConfigurationState.Instance.Multiplayer.Mode);
 
