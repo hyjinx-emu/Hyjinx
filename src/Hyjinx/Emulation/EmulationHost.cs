@@ -750,7 +750,7 @@ internal class EmulationHost
         Device = new Switch(configuration);
     }
 
-    private static IHardwareDeviceDriver InitializeAudio()
+    private IHardwareDeviceDriver InitializeAudio()
     {
         var availableBackends = new List<AudioBackend>
         {
@@ -760,7 +760,7 @@ internal class EmulationHost
             AudioBackend.Dummy,
         };
 
-        AudioBackend preferredBackend = ConfigurationState.Instance.System.AudioBackend.Value;
+        AudioBackend preferredBackend = _viewModel.Options.CurrentValue.AudioBackend;
 
         for (int i = 0; i < availableBackends.Count; i++)
         {
@@ -772,20 +772,18 @@ internal class EmulationHost
             }
         }
 
-        static IHardwareDeviceDriver InitializeAudioBackend<T>(AudioBackend backend, AudioBackend nextBackend) where T : IHardwareDeviceDriver, new()
+        static IHardwareDeviceDriver? InitializeAudioBackend<T>(AudioBackend backend) where T : IHardwareDeviceDriver, new()
         {
             if (T.IsSupported)
             {
                 return new T();
             }
 
-            _logger.LogWarning(new EventId((int)LogClass.Audio, nameof(LogClass.Audio)),
-                "{backend} is not supported, falling back to {nextBackend}.", backend, nextBackend);
-
+            _logger.LogWarning(new EventId((int)LogClass.Audio, nameof(LogClass.Audio)), "{backend} is not supported.", backend);
             return null;
         }
 
-        IHardwareDeviceDriver deviceDriver = null;
+        IHardwareDeviceDriver? deviceDriver = null;
 
         for (int i = 0; i < availableBackends.Count; i++)
         {
@@ -794,20 +792,20 @@ internal class EmulationHost
 
             deviceDriver = currentBackend switch
             {
-                AudioBackend.SDL2 => InitializeAudioBackend<SDL2HardwareDeviceDriver>(AudioBackend.SDL2, nextBackend),
-                AudioBackend.SoundIo => InitializeAudioBackend<SoundIoHardwareDeviceDriver>(AudioBackend.SoundIo, nextBackend),
-                AudioBackend.OpenAl => InitializeAudioBackend<OpenALHardwareDeviceDriver>(AudioBackend.OpenAl, nextBackend),
-                _ => new DummyHardwareDeviceDriver(),
+                AudioBackend.SDL2 => InitializeAudioBackend<SDL2HardwareDeviceDriver>(AudioBackend.SDL2),
+                AudioBackend.SoundIo => InitializeAudioBackend<SoundIoHardwareDeviceDriver>(AudioBackend.SoundIo),
+                AudioBackend.OpenAl => InitializeAudioBackend<OpenALHardwareDeviceDriver>(AudioBackend.OpenAl),
+                AudioBackend.Dummy => InitializeAudioBackend<DummyHardwareDeviceDriver>(AudioBackend.Dummy),
+                _ => throw new NotSupportedException($"The backend '{currentBackend}' is not supported.")
             };
 
             if (deviceDriver != null)
             {
-                ConfigurationState.Instance.System.AudioBackend.Value = currentBackend;
                 break;
             }
         }
 
-        return deviceDriver;
+        return deviceDriver!;
     }
 
     private void Window_BoundsChanged(object sender, Size e)
@@ -917,7 +915,7 @@ internal class EmulationHost
     public void InitStatus()
     {
         StatusInitEvent?.Invoke(this, new StatusInitEventArgs(
-            ConfigurationState.Instance.Graphics.GraphicsBackend.Value switch
+            _viewModel.Options.CurrentValue.GraphicsBackend switch
             {
                 GraphicsBackend.Vulkan => "Vulkan",
                 GraphicsBackend.OpenGl => "OpenGL",
