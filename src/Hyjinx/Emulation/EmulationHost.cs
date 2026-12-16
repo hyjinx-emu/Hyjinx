@@ -209,7 +209,6 @@ internal class EmulationHost
         ConfigurationState.Instance.Graphics.ScalingFilter.Event += UpdateScalingFilter;
         ConfigurationState.Instance.Graphics.ScalingFilterLevel.Event += UpdateScalingFilterLevel;
         ConfigurationState.Instance.Multiplayer.LanInterfaceId.Event += UpdateLanInterfaceIdState;
-        ConfigurationState.Instance.Multiplayer.Mode.Event += UpdateMultiplayerModeState;
 
         _gpuCancellationTokenSource = new CancellationTokenSource();
         _gpuDoneEvent = new ManualResetEvent(false);
@@ -487,9 +486,9 @@ internal class EmulationHost
         });
     }
 
-    private void UpdateEnableInternetAccessState(object sender, ReactiveEventArgs<bool> e)
+    public void ChangeEnableInternetAccess(bool value)
     {
-        Device.Configuration.EnableInternetAccess = e.NewValue;
+        Device.Configuration.EnableInternetAccess = value;
     }
 
     private void UpdateLanInterfaceIdState(object sender, ReactiveEventArgs<string> e)
@@ -497,9 +496,9 @@ internal class EmulationHost
         Device.Configuration.MultiplayerLanInterfaceId = e.NewValue;
     }
 
-    private void UpdateMultiplayerModeState(object sender, ReactiveEventArgs<MultiplayerMode> e)
+    public void ChangeMultiplayerMode(MultiplayerMode value)
     {
-        Device.Configuration.MultiplayerMode = e.NewValue;
+        Device.Configuration.MultiplayerMode = value;
     }
 
     public void ToggleVSync()
@@ -730,7 +729,7 @@ internal class EmulationHost
                                              ConfigurationState.Instance.System.AudioVolume,
                                              _viewModel.Options.CurrentValue.UseHypervisor,
                                              ConfigurationState.Instance.Multiplayer.LanInterfaceId.Value,
-                                             ConfigurationState.Instance.Multiplayer.Mode);
+                                             _viewModel.Options.CurrentValue.MultiplayerMode);
 
         Device = new Switch(configuration);
     }
