@@ -203,7 +203,6 @@ internal class EmulationHost
             _defaultCursorWin = CreateArrowCursor();
         }
 
-        ConfigurationState.Instance.System.IgnoreMissingServices.Event += UpdateIgnoreMissingServicesState;
         ConfigurationState.Instance.System.AudioVolume.Event += UpdateAudioVolumeState;
         ConfigurationState.Instance.System.AudioVolume.Event += UpdateAudioVolumeState;
         ConfigurationState.Instance.Graphics.AntiAliasing.Event += UpdateAntiAliasing;
@@ -461,12 +460,9 @@ internal class EmulationHost
         Exit();
     }
 
-    private void UpdateIgnoreMissingServicesState(object sender, ReactiveEventArgs<bool> args)
+    public void ChangeIgnoreMissingServices(bool value)
     {
-        if (Device != null)
-        {
-            Device.Configuration.IgnoreMissingServices = args.NewValue;
-        }
+        Device?.Configuration.IgnoreMissingServices = value;
     }
 
     public void ChangeAspectRatio(AspectRatio value)
@@ -568,7 +564,6 @@ internal class EmulationHost
             MainWindowViewModel.UpdateGameMetadata(programId);
         }
 
-        ConfigurationState.Instance.System.IgnoreMissingServices.Event -= UpdateIgnoreMissingServicesState;
         ConfigurationState.Instance.System.AudioVolume.Event -= UpdateAudioVolumeState;
         ConfigurationState.Instance.Graphics.ScalingFilter.Event -= UpdateScalingFilter;
         ConfigurationState.Instance.Graphics.ScalingFilterLevel.Event -= UpdateScalingFilterLevel;
@@ -734,7 +729,7 @@ internal class EmulationHost
                                              _viewModel.Options.CurrentValue.SystemTimeOffset,
                                              _viewModel.Options.CurrentValue.SystemTimeZone,
                                              _viewModel.Options.CurrentValue.MemoryManagerMode,
-                                             ConfigurationState.Instance.System.IgnoreMissingServices,
+                                             _viewModel.Options.CurrentValue.IgnoreMissingServices,
                                              _viewModel.Options.CurrentValue.AspectRatio,
                                              ConfigurationState.Instance.System.AudioVolume,
                                              _viewModel.Options.CurrentValue.UseHypervisor,

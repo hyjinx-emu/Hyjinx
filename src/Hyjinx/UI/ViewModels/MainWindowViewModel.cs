@@ -134,6 +134,11 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
     private void OnOptionsChanged(ConfigurationFileFormat config)
     {
         LoadConfigurableHotKeys(config);
+
+        if (AppHost != null)
+        {
+            AppHost.ChangeIgnoreMissingServices(config.IgnoreMissingServices);
+        }
     }
 
     private void LoadConfiguration(ConfigurationFileFormat config)
