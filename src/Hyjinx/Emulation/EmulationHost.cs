@@ -204,7 +204,6 @@ internal class EmulationHost
         }
 
         ConfigurationState.Instance.System.IgnoreMissingServices.Event += UpdateIgnoreMissingServicesState;
-        ConfigurationState.Instance.Graphics.AspectRatio.Event += UpdateAspectRatioState;
         ConfigurationState.Instance.System.AudioVolume.Event += UpdateAudioVolumeState;
         ConfigurationState.Instance.System.AudioVolume.Event += UpdateAudioVolumeState;
         ConfigurationState.Instance.Graphics.AntiAliasing.Event += UpdateAntiAliasing;
@@ -470,12 +469,9 @@ internal class EmulationHost
         }
     }
 
-    private void UpdateAspectRatioState(object sender, ReactiveEventArgs<AspectRatio> args)
+    public void ChangeAspectRatio(AspectRatio value)
     {
-        if (Device != null)
-        {
-            Device.Configuration.AspectRatio = args.NewValue;
-        }
+        Device?.Configuration.AspectRatio = value;
     }
 
     private void UpdateAntiAliasing(object sender, ReactiveEventArgs<AntiAliasing> e)
@@ -573,7 +569,6 @@ internal class EmulationHost
         }
 
         ConfigurationState.Instance.System.IgnoreMissingServices.Event -= UpdateIgnoreMissingServicesState;
-        ConfigurationState.Instance.Graphics.AspectRatio.Event -= UpdateAspectRatioState;
         ConfigurationState.Instance.System.AudioVolume.Event -= UpdateAudioVolumeState;
         ConfigurationState.Instance.Graphics.ScalingFilter.Event -= UpdateScalingFilter;
         ConfigurationState.Instance.Graphics.ScalingFilterLevel.Event -= UpdateScalingFilterLevel;
@@ -741,7 +736,7 @@ internal class EmulationHost
                                              _viewModel.Options.CurrentValue.SystemTimeZone,
                                              _viewModel.Options.CurrentValue.MemoryManagerMode,
                                              ConfigurationState.Instance.System.IgnoreMissingServices,
-                                             ConfigurationState.Instance.Graphics.AspectRatio,
+                                             _viewModel.Options.CurrentValue.AspectRatio,
                                              ConfigurationState.Instance.System.AudioVolume,
                                              _viewModel.Options.CurrentValue.UseHypervisor,
                                              ConfigurationState.Instance.Multiplayer.LanInterfaceId.Value,
@@ -938,7 +933,7 @@ internal class EmulationHost
             Device.EnableDeviceVsync,
             LocaleManager.Instance[LocaleKeys.VolumeShort] + $": {(int)(Device.GetVolume() * 100)}%",
             dockedMode,
-            ConfigurationState.Instance.Graphics.AspectRatio.Value.ToText(),
+            Device.Configuration.AspectRatio.ToText(),
             LocaleManager.Instance[LocaleKeys.Game] + $": {Device.Statistics.GetGameFrameRate():00.00} FPS ({Device.Statistics.GetGameFrameTime():00.00} ms)",
             $"FIFO: {Device.Statistics.GetFifoPercent():00.00} %"));
     }
@@ -973,7 +968,7 @@ internal class EmulationHost
             return false;
         }
 
-        NpadManager.Update(ConfigurationState.Instance.Graphics.AspectRatio.Value.ToFloat());
+        NpadManager.Update(Device.Configuration.AspectRatio.ToFloat());
 
         if (_viewModel.IsActive)
         {

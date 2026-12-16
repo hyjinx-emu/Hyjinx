@@ -997,9 +997,9 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
         Glyph = Glyph.Grid;
     }
 
-    public void SetAspectRatio(AspectRatio aspectRatio)
+    public void SetAspectRatio(AspectRatio value)
     {
-        ConfigurationState.Instance.Graphics.AspectRatio.Value = aspectRatio;
+        AppHost?.ChangeAspectRatio(value);
     }
 
     public async Task InstallFirmwareFromFile()
