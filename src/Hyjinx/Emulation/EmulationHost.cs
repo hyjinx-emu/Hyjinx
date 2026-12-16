@@ -208,7 +208,6 @@ internal class EmulationHost
         ConfigurationState.Instance.Graphics.AntiAliasing.Event += UpdateAntiAliasing;
         ConfigurationState.Instance.Graphics.ScalingFilter.Event += UpdateScalingFilter;
         ConfigurationState.Instance.Graphics.ScalingFilterLevel.Event += UpdateScalingFilterLevel;
-        ConfigurationState.Instance.Graphics.EnableColorSpacePassthrough.Event += UpdateColorSpacePassthrough;
 
         ConfigurationState.Instance.System.EnableInternetAccess.Event += UpdateEnableInternetAccessState;
         ConfigurationState.Instance.Multiplayer.LanInterfaceId.Event += UpdateLanInterfaceIdState;
@@ -293,9 +292,9 @@ internal class EmulationHost
         _renderer.Window?.SetScalingFilterLevel(ConfigurationState.Instance.Graphics.ScalingFilterLevel.Value);
     }
 
-    private void UpdateColorSpacePassthrough(object sender, ReactiveEventArgs<bool> e)
+    public void ChangeColorSpacePassthrough(bool value)
     {
-        _renderer.Window?.SetColorSpacePassthrough((bool)ConfigurationState.Instance.Graphics.EnableColorSpacePassthrough.Value);
+        _renderer.Window?.SetColorSpacePassthrough(value);
     }
 
     private void ShowCursor()
@@ -568,7 +567,6 @@ internal class EmulationHost
         ConfigurationState.Instance.Graphics.ScalingFilter.Event -= UpdateScalingFilter;
         ConfigurationState.Instance.Graphics.ScalingFilterLevel.Event -= UpdateScalingFilterLevel;
         ConfigurationState.Instance.Graphics.AntiAliasing.Event -= UpdateAntiAliasing;
-        ConfigurationState.Instance.Graphics.EnableColorSpacePassthrough.Event -= UpdateColorSpacePassthrough;
 
         _topLevel.PointerMoved -= TopLevel_PointerEnteredOrMoved;
         _topLevel.PointerEntered -= TopLevel_PointerEnteredOrMoved;
@@ -842,7 +840,7 @@ internal class EmulationHost
         _renderer?.Window?.SetAntiAliasing((Graphics.GAL.AntiAliasing)ConfigurationState.Instance.Graphics.AntiAliasing.Value);
         _renderer?.Window?.SetScalingFilter((Graphics.GAL.ScalingFilter)ConfigurationState.Instance.Graphics.ScalingFilter.Value);
         _renderer?.Window?.SetScalingFilterLevel(ConfigurationState.Instance.Graphics.ScalingFilterLevel.Value);
-        _renderer?.Window?.SetColorSpacePassthrough(ConfigurationState.Instance.Graphics.EnableColorSpacePassthrough.Value);
+        ChangeColorSpacePassthrough(_viewModel.Options.CurrentValue.EnableColorSpacePassthrough);
 
         Width = (int)RendererHost.Bounds.Width;
         Height = (int)RendererHost.Bounds.Height;
