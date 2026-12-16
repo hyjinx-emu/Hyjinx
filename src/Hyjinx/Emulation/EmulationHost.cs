@@ -191,8 +191,6 @@ internal class EmulationHost
         _chrono = new Stopwatch();
         _ticksPerFrame = Stopwatch.Frequency / TargetFps;
 
-        ConfigurationState.Instance.HideCursor.Event += HideCursorState_Changed;
-
         _topLevel.PointerMoved += TopLevel_PointerEnteredOrMoved;
         _topLevel.PointerEntered += TopLevel_PointerEnteredOrMoved;
         _topLevel.PointerExited += TopLevel_PointerExited;
@@ -218,7 +216,7 @@ internal class EmulationHost
 
         if (sender is MainWindow window)
         {
-            if (ConfigurationState.Instance.HideCursor.Value == HideCursorMode.OnIdle)
+            if (_viewModel.Options.CurrentValue.HideCursor == HideCursorMode.OnIdle)
             {
                 _lastCursorMoveTime = Stopwatch.GetTimestamp();
             }
@@ -598,9 +596,9 @@ internal class EmulationHost
         }
     }
 
-    private void HideCursorState_Changed(object sender, ReactiveEventArgs<HideCursorMode> state)
+    public void ChangeHideCursorMode(HideCursorMode value)
     {
-        if (state.NewValue == HideCursorMode.OnIdle)
+        if (value == HideCursorMode.OnIdle)
         {
             _lastCursorMoveTime = Stopwatch.GetTimestamp();
         }

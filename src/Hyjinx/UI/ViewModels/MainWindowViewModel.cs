@@ -145,6 +145,7 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
             AppHost.ChangeAntiAliasing(config.AntiAliasing);
             AppHost.ChangeScalingFilter(config.ScalingFilter);
             AppHost.ChangeScalingFilterLevel(config.ScalingFilterLevel);
+            AppHost.ChangeHideCursorMode(config.HideCursor);
         }
     }
 
