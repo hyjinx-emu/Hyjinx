@@ -203,8 +203,6 @@ internal class EmulationHost
             _defaultCursorWin = CreateArrowCursor();
         }
 
-        ConfigurationState.Instance.System.AudioVolume.Event += UpdateAudioVolumeState;
-        ConfigurationState.Instance.System.AudioVolume.Event += UpdateAudioVolumeState;
         ConfigurationState.Instance.Graphics.ScalingFilter.Event += UpdateScalingFilter;
         ConfigurationState.Instance.Graphics.ScalingFilterLevel.Event += UpdateScalingFilterLevel;
 
@@ -447,7 +445,7 @@ internal class EmulationHost
 
         _renderingThread.Start();
 
-        _viewModel.Volume = ConfigurationState.Instance.System.AudioVolume.Value;
+        _viewModel.Volume = _viewModel.Options.CurrentValue.AudioVolume;
 
         MainLoop();
 
@@ -558,7 +556,6 @@ internal class EmulationHost
             MainWindowViewModel.UpdateGameMetadata(programId);
         }
 
-        ConfigurationState.Instance.System.AudioVolume.Event -= UpdateAudioVolumeState;
         ConfigurationState.Instance.Graphics.ScalingFilter.Event -= UpdateScalingFilter;
         ConfigurationState.Instance.Graphics.ScalingFilterLevel.Event -= UpdateScalingFilterLevel;
 
@@ -723,7 +720,7 @@ internal class EmulationHost
                                              _viewModel.Options.CurrentValue.MemoryManagerMode,
                                              _viewModel.Options.CurrentValue.IgnoreMissingServices,
                                              _viewModel.Options.CurrentValue.AspectRatio,
-                                             ConfigurationState.Instance.System.AudioVolume,
+                                             _viewModel.Options.CurrentValue.AudioVolume,
                                              _viewModel.Options.CurrentValue.UseHypervisor,
                                              _viewModel.Options.CurrentValue.MultiplayerLanInterfaceId,
                                              _viewModel.Options.CurrentValue.MultiplayerMode);
