@@ -208,8 +208,6 @@ internal class EmulationHost
         ConfigurationState.Instance.Graphics.AntiAliasing.Event += UpdateAntiAliasing;
         ConfigurationState.Instance.Graphics.ScalingFilter.Event += UpdateScalingFilter;
         ConfigurationState.Instance.Graphics.ScalingFilterLevel.Event += UpdateScalingFilterLevel;
-
-        ConfigurationState.Instance.System.EnableInternetAccess.Event += UpdateEnableInternetAccessState;
         ConfigurationState.Instance.Multiplayer.LanInterfaceId.Event += UpdateLanInterfaceIdState;
         ConfigurationState.Instance.Multiplayer.Mode.Event += UpdateMultiplayerModeState;
 
@@ -721,7 +719,7 @@ internal class EmulationHost
                                              _viewModel.Options.CurrentValue.EnableVsync,
                                              _viewModel.DockedMode,
                                              _viewModel.Options.CurrentValue.EnablePtc,
-                                             ConfigurationState.Instance.System.EnableInternetAccess,
+                                             _viewModel.Options.CurrentValue.EnableInternetAccess,
                                              _viewModel.Options.CurrentValue.EnableFsIntegrityChecks ? IntegrityCheckLevel.ErrorOnInvalid : IntegrityCheckLevel.None,
                                              _viewModel.Options.CurrentValue.FsGlobalAccessLogMode,
                                              _viewModel.Options.CurrentValue.SystemTimeOffset,
