@@ -619,8 +619,6 @@ public partial class SettingsViewModel : BaseModel
         CurrentConfig.MultiplayerLanInterfaceId = _networkInterfaces[NetworkInterfaceList[NetworkInterfaceIndex]];
         CurrentConfig.MultiplayerMode = (MultiplayerMode)MultiplayerModeIndex;
 
-        MainWindow.UpdateGraphicsConfig();
-
         CurrentConfig.Save(CurrentConfigFilePath);
         DirectoryChanged = false;
     }

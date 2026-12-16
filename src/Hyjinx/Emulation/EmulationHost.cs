@@ -622,7 +622,6 @@ internal class EmulationHost
     public async Task<bool> LoadGuestApplicationAsync(CancellationToken cancellationToken = default)
     {
         InitializeSwitchInstance();
-        MainWindow.UpdateGraphicsConfig();
 
         SystemVersion firmwareVersion = ContentManager.GetCurrentFirmwareVersion();
         Logger.DefaultLogger.LogCritical(new EventId((int)LogClass.Application, nameof(LogClass.Application)),
@@ -1049,8 +1048,7 @@ internal class EmulationHost
                         GraphicsConfig.ResScale = GraphicsConfig.ResScale % MaxResolutionScale + 1;
                         break;
                     case KeyboardHotkeyState.ResScaleDown:
-                        GraphicsConfig.ResScale =
-                        (MaxResolutionScale + GraphicsConfig.ResScale - 2) % MaxResolutionScale + 1;
+                        GraphicsConfig.ResScale = (MaxResolutionScale + GraphicsConfig.ResScale - 2) % MaxResolutionScale + 1;
                         break;
                     case KeyboardHotkeyState.VolumeUp:
                         _newVolume = MathF.Round((Device.GetVolume() + VolumeDelta), 2);

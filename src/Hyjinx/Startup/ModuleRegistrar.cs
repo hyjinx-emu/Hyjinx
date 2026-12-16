@@ -18,6 +18,7 @@ internal static partial class ModuleRegistrar
         services.AddSingleton<IModule, LocalizationModule>();
         services.AddSingleton<IModule, NvapiModule>();
         services.AddSingleton<IModule, SDL2Module>();
+        services.AddSingleton<IModule, GraphicsModule>();
 
         if (OperatingSystem.IsMacOS())
         {

@@ -526,18 +526,6 @@ internal partial class MainWindow : StyleableWindow
         }
     }
 
-    public static void UpdateGraphicsConfig()
-    {
-#pragma warning disable IDE0055 // Disable formatting
-        GraphicsConfig.ResScale                   = ConfigurationState.Instance.Graphics.ResScale == -1 ? ConfigurationState.Instance.Graphics.ResScaleCustom : ConfigurationState.Instance.Graphics.ResScale;
-        GraphicsConfig.MaxAnisotropy              = ConfigurationState.Instance.Graphics.MaxAnisotropy;
-        GraphicsConfig.ShadersDumpPath            = ConfigurationState.Instance.Graphics.ShadersDumpPath;
-        GraphicsConfig.EnableShaderCache          = ConfigurationState.Instance.Graphics.EnableShaderCache;
-        GraphicsConfig.EnableTextureRecompression = ConfigurationState.Instance.Graphics.EnableTextureRecompression;
-        GraphicsConfig.EnableMacroHLE             = ConfigurationState.Instance.Graphics.EnableMacroHLE;
-#pragma warning restore IDE0055
-    }
-
     private void VolumeStatus_CheckedChanged(object sender, RoutedEventArgs e)
     {
         var volumeSplitButton = sender as ToggleSplitButton;
