@@ -828,9 +828,9 @@ internal class EmulationHost
 
         Device.Gpu.Renderer.Initialize(_glLogLevel);
 
-        _renderer?.Window?.SetAntiAliasing((Graphics.GAL.AntiAliasing)_viewModel.Options.CurrentValue.AntiAliasing);
-        _renderer?.Window?.SetScalingFilter((Graphics.GAL.ScalingFilter)ConfigurationState.Instance.Graphics.ScalingFilter.Value);
-        _renderer?.Window?.SetScalingFilterLevel(ConfigurationState.Instance.Graphics.ScalingFilterLevel.Value);
+        ChangeAntiAliasing(_viewModel.Options.CurrentValue.AntiAliasing);
+        _renderer.Window.SetScalingFilter((Graphics.GAL.ScalingFilter)ConfigurationState.Instance.Graphics.ScalingFilter.Value);
+        _renderer.Window.SetScalingFilterLevel(ConfigurationState.Instance.Graphics.ScalingFilterLevel.Value);
         ChangeColorSpacePassthrough(_viewModel.Options.CurrentValue.EnableColorSpacePassthrough);
 
         Width = (int)RendererHost.Bounds.Width;
