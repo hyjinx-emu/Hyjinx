@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using DynamicData;
 using DynamicData.Binding;
 using Hyjinx.Ava.Configuration;
+using Hyjinx.Ava.Configuration.UI;
 using Hyjinx.Ava.Emulation;
 using Hyjinx.Ava.Emulation.Helper;
 using Hyjinx.Ava.Emulation.Input;
@@ -82,6 +83,9 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
     public IServiceProvider ApplicationServices { get; }
     public IOptionsMonitor<ConfigurationFileFormat> Options { get; }
 
+    [ObservableProperty]
+    public partial ShownFileTypes ShownFileTypes { get; set; }
+
     public MainWindowViewModel(IOptionsMonitor<ConfigurationFileFormat> options, IServiceProvider applicationServices, ILogger<MainWindowViewModel> logger, Messenger messenger)
     {
         Options = options;
@@ -143,6 +147,7 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
         GridSizeScale = config.GridSize;
         IsAscending = config.IsAscendingOrder;
         DockedMode = config.DockedMode;
+        ShownFileTypes = config.ShownFileTypes;
     }
 
     public void Initialize(

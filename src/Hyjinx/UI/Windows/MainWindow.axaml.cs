@@ -462,12 +462,7 @@ internal partial class MainWindow : StyleableWindow
             config.WindowStartup.WindowPositionY = Position.Y;
         }
 
-        config.ShownFileTypes.NSP = ConfigurationState.Instance.UI.ShownFileTypes.NSP.Value;
-        config.ShownFileTypes.PFS0 = ConfigurationState.Instance.UI.ShownFileTypes.PFS0.Value;
-        config.ShownFileTypes.XCI = ConfigurationState.Instance.UI.ShownFileTypes.XCI.Value;
-        config.ShownFileTypes.NCA = ConfigurationState.Instance.UI.ShownFileTypes.NCA.Value;
-        config.ShownFileTypes.NRO = ConfigurationState.Instance.UI.ShownFileTypes.NRO.Value;
-        config.ShownFileTypes.NSO = ConfigurationState.Instance.UI.ShownFileTypes.NSO.Value;
+        config.ShownFileTypes = ViewModel.ShownFileTypes;
 
         // Persist the changes to disk.
         config.Save(userConfigFile);
@@ -643,15 +638,13 @@ internal partial class MainWindow : StyleableWindow
     {
         _ = fileType switch
         {
-#pragma warning disable IDE0055 // Disable formatting
-            "NSP"  => ConfigurationState.Instance.UI.ShownFileTypes.NSP.Value  = !ConfigurationState.Instance.UI.ShownFileTypes.NSP,
-            "PFS0" => ConfigurationState.Instance.UI.ShownFileTypes.PFS0.Value = !ConfigurationState.Instance.UI.ShownFileTypes.PFS0,
-            "XCI"  => ConfigurationState.Instance.UI.ShownFileTypes.XCI.Value  = !ConfigurationState.Instance.UI.ShownFileTypes.XCI,
-            "NCA"  => ConfigurationState.Instance.UI.ShownFileTypes.NCA.Value  = !ConfigurationState.Instance.UI.ShownFileTypes.NCA,
-            "NRO"  => ConfigurationState.Instance.UI.ShownFileTypes.NRO.Value  = !ConfigurationState.Instance.UI.ShownFileTypes.NRO,
-            "NSO"  => ConfigurationState.Instance.UI.ShownFileTypes.NSO.Value  = !ConfigurationState.Instance.UI.ShownFileTypes.NSO,
-            _  => throw new ArgumentOutOfRangeException(fileType),
-#pragma warning restore IDE0055
+            "NSP" => ViewModel.ShownFileTypes.NSP = !ViewModel.ShownFileTypes.NSP,
+            "PFS0" => ViewModel.ShownFileTypes.PFS0 = !ViewModel.ShownFileTypes.PFS0,
+            "XCI" => ViewModel.ShownFileTypes.XCI = !ViewModel.ShownFileTypes.XCI,
+            "NCA" => ViewModel.ShownFileTypes.NCA = !ViewModel.ShownFileTypes.NCA,
+            "NRO" => ViewModel.ShownFileTypes.NRO = !ViewModel.ShownFileTypes.NRO,
+            "NSO" => ViewModel.ShownFileTypes.NSO = !ViewModel.ShownFileTypes.NSO,
+            _ => throw new NotSupportedException($"The file type '{fileType}' is not supported.")
         };
 
         LoadApplications();
