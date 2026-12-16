@@ -1106,45 +1106,43 @@ internal class EmulationHost
 
     private KeyboardHotkeyState GetHotkeyState()
     {
-        KeyboardHotkeyState state = KeyboardHotkeyState.None;
-
-        if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.ToggleVsync))
+        if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.ToggleVsync))
         {
-            state = KeyboardHotkeyState.ToggleVSync;
+            return KeyboardHotkeyState.ToggleVSync;
         }
-        else if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.Screenshot))
+        else if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.Screenshot))
         {
-            state = KeyboardHotkeyState.Screenshot;
+            return KeyboardHotkeyState.Screenshot;
         }
-        else if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.ShowUI))
+        else if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.ShowUI))
         {
-            state = KeyboardHotkeyState.ShowUI;
+            return KeyboardHotkeyState.ShowUI;
         }
-        else if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.Pause))
+        else if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.Pause))
         {
-            state = KeyboardHotkeyState.Pause;
+            return KeyboardHotkeyState.Pause;
         }
-        else if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.ToggleMute))
+        else if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.ToggleMute))
         {
-            state = KeyboardHotkeyState.ToggleMute;
+            return KeyboardHotkeyState.ToggleMute;
         }
-        else if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.ResScaleUp))
+        else if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.ResScaleUp))
         {
-            state = KeyboardHotkeyState.ResScaleUp;
+            return KeyboardHotkeyState.ResScaleUp;
         }
-        else if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.ResScaleDown))
+        else if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.ResScaleDown))
         {
-            state = KeyboardHotkeyState.ResScaleDown;
+            return KeyboardHotkeyState.ResScaleDown;
         }
-        else if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.VolumeUp))
+        else if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.VolumeUp))
         {
-            state = KeyboardHotkeyState.VolumeUp;
+            return KeyboardHotkeyState.VolumeUp;
         }
-        else if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.VolumeDown))
+        else if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.VolumeDown))
         {
-            state = KeyboardHotkeyState.VolumeDown;
+            return KeyboardHotkeyState.VolumeDown;
         }
 
-        return state;
+        return KeyboardHotkeyState.None;
     }
 }
