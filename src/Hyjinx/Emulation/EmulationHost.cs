@@ -205,7 +205,6 @@ internal class EmulationHost
 
         ConfigurationState.Instance.System.AudioVolume.Event += UpdateAudioVolumeState;
         ConfigurationState.Instance.System.AudioVolume.Event += UpdateAudioVolumeState;
-        ConfigurationState.Instance.Graphics.AntiAliasing.Event += UpdateAntiAliasing;
         ConfigurationState.Instance.Graphics.ScalingFilter.Event += UpdateScalingFilter;
         ConfigurationState.Instance.Graphics.ScalingFilterLevel.Event += UpdateScalingFilterLevel;
 
@@ -465,9 +464,9 @@ internal class EmulationHost
         Device?.Configuration.AspectRatio = value;
     }
 
-    private void UpdateAntiAliasing(object sender, ReactiveEventArgs<AntiAliasing> e)
+    public void ChangeAntiAliasing(AntiAliasing value)
     {
-        _renderer?.Window?.SetAntiAliasing((Graphics.GAL.AntiAliasing)e.NewValue);
+        _renderer?.Window?.SetAntiAliasing((Graphics.GAL.AntiAliasing)value);
     }
 
     public void ToggleDockedMode()
@@ -562,7 +561,6 @@ internal class EmulationHost
         ConfigurationState.Instance.System.AudioVolume.Event -= UpdateAudioVolumeState;
         ConfigurationState.Instance.Graphics.ScalingFilter.Event -= UpdateScalingFilter;
         ConfigurationState.Instance.Graphics.ScalingFilterLevel.Event -= UpdateScalingFilterLevel;
-        ConfigurationState.Instance.Graphics.AntiAliasing.Event -= UpdateAntiAliasing;
 
         _topLevel.PointerMoved -= TopLevel_PointerEnteredOrMoved;
         _topLevel.PointerEntered -= TopLevel_PointerEnteredOrMoved;
@@ -833,7 +831,7 @@ internal class EmulationHost
 
         Device.Gpu.Renderer.Initialize(_glLogLevel);
 
-        _renderer?.Window?.SetAntiAliasing((Graphics.GAL.AntiAliasing)ConfigurationState.Instance.Graphics.AntiAliasing.Value);
+        _renderer?.Window?.SetAntiAliasing((Graphics.GAL.AntiAliasing)_viewModel.Options.CurrentValue.AntiAliasing);
         _renderer?.Window?.SetScalingFilter((Graphics.GAL.ScalingFilter)ConfigurationState.Instance.Graphics.ScalingFilter.Value);
         _renderer?.Window?.SetScalingFilterLevel(ConfigurationState.Instance.Graphics.ScalingFilterLevel.Value);
         ChangeColorSpacePassthrough(_viewModel.Options.CurrentValue.EnableColorSpacePassthrough);
