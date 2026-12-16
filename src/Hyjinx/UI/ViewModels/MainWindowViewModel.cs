@@ -141,6 +141,7 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
             AppHost.ChangeColorSpacePassthrough(config.EnableColorSpacePassthrough);
             AppHost.ChangeEnableInternetAccess(config.EnableInternetAccess);
             AppHost.ChangeMultiplayerMode(config.MultiplayerMode);
+            AppHost.ChangeLanInterfaceId(config.MultiplayerLanInterfaceId);
         }
     }
 
