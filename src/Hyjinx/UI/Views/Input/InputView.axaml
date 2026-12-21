@@ -63,10 +63,20 @@
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
                         SelectionChanged="PlayerIndexBox_OnSelectionChanged"
-                        ItemsSource="{Binding PlayerIndexes}"
                         SelectedIndex="{Binding PlayerId}">
+                        <ComboBox.Items>
+                          <models:PlayerModel Id="Player1" Name="{locale:Locale ControllerSettingsPlayer1}" />
+                          <models:PlayerModel Id="Player2" Name="{locale:Locale ControllerSettingsPlayer2}" />
+                          <models:PlayerModel Id="Player3" Name="{locale:Locale ControllerSettingsPlayer3}" />
+                          <models:PlayerModel Id="Player4" Name="{locale:Locale ControllerSettingsPlayer4}" />
+                          <models:PlayerModel Id="Player5" Name="{locale:Locale ControllerSettingsPlayer5}" />
+                          <models:PlayerModel Id="Player6" Name="{locale:Locale ControllerSettingsPlayer6}" />
+                          <models:PlayerModel Id="Player7" Name="{locale:Locale ControllerSettingsPlayer7}" />
+                          <models:PlayerModel Id="Player8" Name="{locale:Locale ControllerSettingsPlayer8}" />
+                          <models:PlayerModel Id="Handheld" Name="{locale:Locale ControllerSettingsHandheld}" />
+                        </ComboBox.Items>
                         <ComboBox.ItemTemplate>
-                            <DataTemplate>
+                            <DataTemplate x:DataType="models:PlayerModel">
                                 <TextBlock Text="{Binding Name}" />
                             </DataTemplate>
                         </ComboBox.ItemTemplate>

@@ -58,7 +58,6 @@ public class InputViewModel : BaseModel, IDisposable
     public IGamepadDriver AvaloniaKeyboardDriver { get; }
     public IGamepad SelectedGamepad { get; private set; }
 
-    public ObservableCollection<PlayerModel> PlayerIndexes { get; set; }
     public ObservableCollection<(DeviceType Type, string Id, string Name)> Devices { get; set; }
     internal ObservableCollection<ControllerModel> Controllers { get; set; }
     public AvaloniaList<string> ProfilesList { get; set; }
@@ -257,23 +256,12 @@ public class InputViewModel : BaseModel, IDisposable
 
     public InputViewModel()
     {
-        PlayerIndexes = new ObservableCollection<PlayerModel>();
         Controllers = new ObservableCollection<ControllerModel>();
         Devices = new ObservableCollection<(DeviceType Type, string Id, string Name)>();
         ProfilesList = new AvaloniaList<string>();
         DeviceList = new AvaloniaList<string>();
 
         ControllerImage = ProControllerResource;
-
-        PlayerIndexes.Add(new(PlayerIndex.Player1, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer1]));
-        PlayerIndexes.Add(new(PlayerIndex.Player2, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer2]));
-        PlayerIndexes.Add(new(PlayerIndex.Player3, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer3]));
-        PlayerIndexes.Add(new(PlayerIndex.Player4, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer4]));
-        PlayerIndexes.Add(new(PlayerIndex.Player5, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer5]));
-        PlayerIndexes.Add(new(PlayerIndex.Player6, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer6]));
-        PlayerIndexes.Add(new(PlayerIndex.Player7, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer7]));
-        PlayerIndexes.Add(new(PlayerIndex.Player8, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer8]));
-        PlayerIndexes.Add(new(PlayerIndex.Handheld, LocaleManager.Instance[LocaleKeys.ControllerSettingsHandheld]));
     }
 
     private void LoadConfiguration(InputConfig inputConfig = null)
