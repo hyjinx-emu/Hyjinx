@@ -47,21 +47,10 @@ public partial class InputViewModel : BaseModel, IDisposable
     private bool _isLoaded;
 
     public IGamepadDriver AvaloniaKeyboardDriver { get; }
+
     public IGamepad SelectedGamepad { get; private set; }
 
-    [ObservableProperty]
-    public partial ObservableCollection<DeviceModel> Devices { get; set; } = new();
-
-    [ObservableProperty]
-    public partial ObservableCollection<ControllerModel> Controllers { get; set; } = new();
-
-    [ObservableProperty]
-    public partial AvaloniaList<string> ProfilesList { get; set; } = new();
-
     // XAML Flags
-    public bool ShowSettings => Device != null;
-    public bool IsController => Device?.Type == DeviceType.Controller;
-    public bool IsKeyboard => Device?.Type == DeviceType.Keyboard;
 
     [ObservableProperty]
     public partial bool IsRight { get; set; }
@@ -106,6 +95,10 @@ public partial class InputViewModel : BaseModel, IDisposable
             OnPropertyChanged();
         }
     }
+
+
+    [ObservableProperty]
+    public partial ObservableCollection<ControllerModel> Controllers { get; set; } = new();
 
     private int _controller;
 
@@ -189,7 +182,13 @@ public partial class InputViewModel : BaseModel, IDisposable
     }
 
     [ObservableProperty]
+    public partial AvaloniaList<string> ProfilesList { get; set; } = new();
+
+    [ObservableProperty]
     public partial string ProfileName { get; set; }
+
+    [ObservableProperty]
+    public partial ObservableCollection<DeviceModel> Devices { get; set; } = new();
 
     private DeviceModel? _device;
 
@@ -215,6 +214,10 @@ public partial class InputViewModel : BaseModel, IDisposable
             NotifyChanges();
         }
     }
+
+    public bool ShowSettings => Device != null;
+    public bool IsController => Device?.Type == DeviceType.Controller;
+    public bool IsKeyboard => Device?.Type == DeviceType.Keyboard;
 
     public InputConfig Config { get; set; }
 
