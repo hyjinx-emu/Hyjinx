@@ -314,18 +314,12 @@ public partial class InputViewModel : BaseModel, IDisposable
 
     private void HandleOnGamepadDisconnected(string id)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            LoadDevices();
-        });
+        Dispatcher.UIThread.Post(LoadDevices);
     }
 
     private void HandleOnGamepadConnected(string id)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            LoadDevices();
-        });
+        Dispatcher.UIThread.Post(LoadDevices);
     }
 
     private string? GetCurrentGamepadId()
