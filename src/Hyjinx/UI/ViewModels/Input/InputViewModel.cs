@@ -4,10 +4,10 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Svg.Skia;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Hyjinx.Ava.Configuration;
 using Hyjinx.Ava.Emulation.Input;
 using Hyjinx.Ava.Localization;
-using Hyjinx.Ava.Modules;
 using Hyjinx.Ava.UI.Helpers;
 using Hyjinx.Ava.UI.Models;
 using Hyjinx.Ava.UI.Models.Input;
@@ -33,7 +33,7 @@ using Key = Hyjinx.Common.Configuration.Hid.Key;
 
 namespace Hyjinx.Ava.UI.ViewModels.Input;
 
-public class InputViewModel : BaseModel, IDisposable
+public partial class InputViewModel : BaseModel, IDisposable
 {
     private readonly ILogger<InputViewModel> _logger =
         Logger.DefaultLoggerFactory.CreateLogger<InputViewModel>();
@@ -51,17 +51,21 @@ public class InputViewModel : BaseModel, IDisposable
     private int _controller;
     private string _controllerImage;
     private int _device;
-    private object _configViewModel;
-    private string _profileName;
     private bool _isLoaded;
 
     public IGamepadDriver AvaloniaKeyboardDriver { get; }
     public IGamepad SelectedGamepad { get; private set; }
 
     public ObservableCollection<(DeviceType Type, string Id, string Name)> Devices { get; set; }
-    internal ObservableCollection<ControllerModel> Controllers { get; set; }
-    public AvaloniaList<string> ProfilesList { get; set; }
-    public AvaloniaList<string> DeviceList { get; set; }
+
+    [ObservableProperty]
+    public partial ObservableCollection<ControllerModel> Controllers { get; set; }
+
+    [ObservableProperty]
+    public partial AvaloniaList<string> ProfilesList { get; set; }
+
+    [ObservableProperty]
+    public partial AvaloniaList<string> DeviceList { get; set; }
 
     // XAML Flags
     public bool ShowSettings => _device > 0;
@@ -73,16 +77,8 @@ public class InputViewModel : BaseModel, IDisposable
     public bool IsModified { get; set; }
     public event Action NotifyChangesEvent;
 
-    public object ConfigViewModel
-    {
-        get => _configViewModel;
-        set
-        {
-            _configViewModel = value;
-
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial object ConfigViewModel { get; set; }
 
     public PlayerIndex PlayerId
     {
@@ -190,15 +186,8 @@ public class InputViewModel : BaseModel, IDisposable
         }
     }
 
-    public string ProfileName
-    {
-        get => _profileName; set
-        {
-            _profileName = value;
-
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial string ProfileName { get; set; }    
 
     public int Device
     {
