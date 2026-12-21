@@ -38,25 +38,19 @@ public partial class InputViewModel : BaseModel, IDisposable
     private readonly ILogger<InputViewModel> _logger =
         Logger.DefaultLoggerFactory.CreateLogger<InputViewModel>();
 
-    private const string Disabled = "disabled";
     private const string ProControllerResource = "Hyjinx/Ava.Assets.Icons.Controller_ProCon.svg";
     private const string JoyConPairResource = "Hyjinx/Ava.Assets.Icons.Controller_JoyConPair.svg";
     private const string JoyConLeftResource = "Hyjinx/Ava.Assets.Icons.Controller_JoyConLeft.svg";
     private const string JoyConRightResource = "Hyjinx/Ava.Assets.Icons.Controller_JoyConRight.svg";
-    private const string KeyboardString = "keyboard";
-    private const string ControllerString = "controller";
     private readonly MainWindow _mainWindow;
 
-    private PlayerIndex _playerId;
-    private int _controller;
-    private string _controllerImage;
-    private int _device;
     private bool _isLoaded;
 
     public IGamepadDriver AvaloniaKeyboardDriver { get; }
     public IGamepad SelectedGamepad { get; private set; }
 
-    public ObservableCollection<(DeviceType Type, string Id, string Name)> Devices { get; set; }
+    [ObservableProperty]
+    public partial ObservableCollection<DeviceModel> Devices { get; set; } = new();
 
     [ObservableProperty]
     public partial ObservableCollection<ControllerModel> Controllers { get; set; }
@@ -64,21 +58,26 @@ public partial class InputViewModel : BaseModel, IDisposable
     [ObservableProperty]
     public partial AvaloniaList<string> ProfilesList { get; set; }
 
-    [ObservableProperty]
-    public partial AvaloniaList<string> DeviceList { get; set; }
-
     // XAML Flags
-    public bool ShowSettings => _device > 0;
-    public bool IsController => _device > 1;
-    public bool IsKeyboard => !IsController;
-    public bool IsRight { get; set; }
-    public bool IsLeft { get; set; }
+    public bool ShowSettings => Device != null;
+    public bool IsController => Device?.Type == DeviceType.Controller;
+    public bool IsKeyboard => Device?.Type == DeviceType.Keyboard;
 
-    public bool IsModified { get; set; }
+    [ObservableProperty]
+    public partial bool IsRight { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsLeft { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsModified { get; set; }
+
     public event Action NotifyChangesEvent;
 
     [ObservableProperty]
     public partial object ConfigViewModel { get; set; }
+
+    private PlayerIndex _playerId;
 
     public PlayerIndex PlayerId
     {
@@ -107,6 +106,8 @@ public partial class InputViewModel : BaseModel, IDisposable
             OnPropertyChanged();
         }
     }
+
+    private int _controller;
 
     public int Controller
     {
@@ -156,6 +157,7 @@ public partial class InputViewModel : BaseModel, IDisposable
             NotifyChanges();
         }
     }
+    private string _controllerImage;
 
     public string ControllerImage
     {
@@ -187,23 +189,19 @@ public partial class InputViewModel : BaseModel, IDisposable
     }
 
     [ObservableProperty]
-    public partial string ProfileName { get; set; }    
+    public partial string ProfileName { get; set; }
 
-    public int Device
+    private DeviceModel? _device;
+
+    public DeviceModel? Device
     {
         get => _device;
         set
         {
-            _device = value < 0 ? 0 : value;
+            OnPropertyChanging();
 
-            if (_device >= Devices.Count)
-            {
-                return;
-            }
-
-            var selected = Devices[_device].Type;
-
-            if (selected != DeviceType.None)
+            _device = value;
+            if (_device != null && _device.Type != DeviceType.None)
             {
                 LoadControllers();
 
@@ -246,9 +244,8 @@ public partial class InputViewModel : BaseModel, IDisposable
     public InputViewModel()
     {
         Controllers = new ObservableCollection<ControllerModel>();
-        Devices = new ObservableCollection<(DeviceType Type, string Id, string Name)>();
+        Devices = new ObservableCollection<DeviceModel>();
         ProfilesList = new AvaloniaList<string>();
-        DeviceList = new AvaloniaList<string>();
 
         ControllerImage = ProControllerResource;
     }
@@ -272,7 +269,7 @@ public partial class InputViewModel : BaseModel, IDisposable
     {
         if (Config == null || Config.Backend == InputBackendType.Invalid)
         {
-            Device = 0;
+            Device = Devices.FirstOrDefault();
         }
         else
         {
@@ -291,31 +288,25 @@ public partial class InputViewModel : BaseModel, IDisposable
             var item = Devices.FirstOrDefault(x => x.Type == type && x.Id == Config.Id);
             if (item != default)
             {
-                Device = Devices.ToList().FindIndex(x => x.Id == item.Id);
+                Device = Devices.SingleOrDefault(o => o.Id == item.Id);
             }
             else
             {
-                Device = 0;
+                Device = Devices.FirstOrDefault();
             }
         }
     }
 
     private void LoadInputDriver()
     {
-        if (_device < 0)
+        if (Device == null || Device.Type == DeviceType.None)
         {
             return;
         }
 
-        string id = GetCurrentGamepadId();
-        var type = Devices[Device].Type;
+        string id = GetCurrentGamepadId();        
 
-        if (type == DeviceType.None)
-        {
-            return;
-        }
-
-        if (type == DeviceType.Keyboard)
+        if (Device.Type == DeviceType.Keyboard)
         {
             if (_mainWindow.InputManager.KeyboardDriver is AvaloniaKeyboardDriver)
             {
@@ -327,7 +318,7 @@ public partial class InputViewModel : BaseModel, IDisposable
                 SelectedGamepad = _mainWindow.InputManager.KeyboardDriver.GetGamepad(id);
             }
         }
-        else
+        else if (Device.Type == DeviceType.Controller)
         {
             SelectedGamepad = _mainWindow.InputManager.GamepadDriver.GetGamepad(id);
         }
@@ -349,21 +340,19 @@ public partial class InputViewModel : BaseModel, IDisposable
         });
     }
 
-    private string GetCurrentGamepadId()
+    private string? GetCurrentGamepadId()
     {
-        if (_device < 0)
+        if (Device == null)
         {
             return string.Empty;
         }
 
-        var device = Devices[Device];
-
-        if (device.Type == DeviceType.None)
+        if (Device.Type == DeviceType.None)
         {
             return null;
         }
 
-        return device.Id.Split(" ")[0];
+        return Device.Id.Split(" ")[0];
     }
 
     public void LoadControllers()
@@ -438,8 +427,7 @@ public partial class InputViewModel : BaseModel, IDisposable
         lock (Devices)
         {
             Devices.Clear();
-            DeviceList.Clear();
-            Devices.Add((DeviceType.None, Disabled, LocaleManager.Instance[LocaleKeys.ControllerSettingsDeviceDisabled]));
+            Devices.Add(new(DeviceType.None, "disabled", LocaleManager.Instance[LocaleKeys.ControllerSettingsDeviceDisabled]));
 
             foreach (string id in _mainWindow.InputManager.KeyboardDriver.GamepadsIds)
             {
@@ -447,7 +435,7 @@ public partial class InputViewModel : BaseModel, IDisposable
 
                 if (gamepad != null)
                 {
-                    Devices.Add((DeviceType.Keyboard, id, $"{GetShortGamepadName(gamepad.Name)}"));
+                    Devices.Add(new(DeviceType.Keyboard, id, $"{GetShortGamepadName(gamepad.Name)}"));
                 }
             }
 
@@ -459,30 +447,30 @@ public partial class InputViewModel : BaseModel, IDisposable
                 if (gamepad != null)
                 {
                     string name = GetUniqueGamepadName(gamepad, ref controllerNumber);
-                    Devices.Add((DeviceType.Controller, id, name));
+                    Devices.Add(new(DeviceType.Controller, id, name));
                 }
             }
 
-            DeviceList.AddRange(Devices.Select(x => x.Name));
-            Device = Math.Min(Device, DeviceList.Count);
+            Device = Devices.FirstOrDefault();
         }
     }
 
-    private string GetProfileBasePath()
+    private string? GetProfileBasePath()
     {
+        if (Device == null)
+        {
+            return null;
+        }
+
+        var type = Device.Type;
         string path = AppDataManager.ProfilesDirPath;
-        var type = Devices[Device == -1 ? 0 : Device].Type;
 
-        if (type == DeviceType.Keyboard)
+        return type switch
         {
-            path = Path.Combine(path, KeyboardString);
-        }
-        else if (type == DeviceType.Controller)
-        {
-            path = Path.Combine(path, ControllerString);
-        }
-
-        return path;
+            DeviceType.Keyboard => Path.Combine(path, "keyboard"),
+            DeviceType.Controller => Path.Combine(path, "controller"),
+            _ => path
+        };
     }
 
     private void LoadProfiles()
@@ -513,9 +501,9 @@ public partial class InputViewModel : BaseModel, IDisposable
     {
         var activeDevice = Devices.FirstOrDefault();
 
-        if (Devices.Count > 0 && Device < Devices.Count && Device >= 0)
+        if (Device != null)
         {
-            activeDevice = Devices[Device];
+            activeDevice = Device;
         }
 
         InputConfig config;
@@ -654,7 +642,7 @@ public partial class InputViewModel : BaseModel, IDisposable
 
     public async void LoadProfile()
     {
-        if (Device == 0)
+        if (Device == null)
         {
             return;
         }
@@ -717,7 +705,7 @@ public partial class InputViewModel : BaseModel, IDisposable
 
     public async void SaveProfile()
     {
-        if (Device == 0)
+        if (Device == null)
         {
             return;
         }
@@ -770,7 +758,7 @@ public partial class InputViewModel : BaseModel, IDisposable
 
     public async void RemoveProfile()
     {
-        if (Device == 0 || ProfileName == LocaleManager.Instance[LocaleKeys.ControllerSettingsProfileDefault] || ProfilesList.IndexOf(ProfileName) == -1)
+        if (Device == null || ProfileName == LocaleManager.Instance[LocaleKeys.ControllerSettingsProfileDefault] || ProfilesList.IndexOf(ProfileName) == -1)
         {
             return;
         }
@@ -805,14 +793,13 @@ public partial class InputViewModel : BaseModel, IDisposable
 
         newConfig.Remove(newConfig.Find(x => x == null));
 
-        if (Device == 0)
+        if (Device == null)
         {
             newConfig.Remove(newConfig.Find(x => x.PlayerIndex == this.PlayerId));
         }
         else
         {
-            var device = Devices[Device];
-
+            var device = Device;
             if (device.Type == DeviceType.Keyboard)
             {
                 var inputConfig = (ConfigViewModel as KeyboardInputViewModel).Config;
@@ -855,12 +842,9 @@ public partial class InputViewModel : BaseModel, IDisposable
 
     public void NotifyChanges()
     {
-        OnPropertyChanged(nameof(ConfigViewModel));
         OnPropertyChanged(nameof(IsController));
         OnPropertyChanged(nameof(ShowSettings));
         OnPropertyChanged(nameof(IsKeyboard));
-        OnPropertyChanged(nameof(IsRight));
-        OnPropertyChanged(nameof(IsLeft));
         NotifyChangesEvent?.Invoke();
     }
 

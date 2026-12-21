@@ -177,8 +177,14 @@
                         Name="DeviceBox"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
-                        ItemsSource="{Binding DeviceList}"
-                        SelectedIndex="{Binding Device}" />
+                        ItemsSource="{Binding Devices}"
+                        SelectedItem="{Binding Device}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:DeviceModel">
+                          <TextBlock Text="{Binding Name}" />                          
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <Button
                         Grid.Column="2"
                         MinWidth="0"
