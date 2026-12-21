@@ -178,13 +178,8 @@
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
                         ItemsSource="{Binding Devices}"
-                        SelectedItem="{Binding Device}">
-                      <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="models:DeviceModel">
-                          <TextBlock Text="{Binding Name}" />                          
-                        </DataTemplate>
-                      </ComboBox.ItemTemplate>
-                    </ComboBox>
+                        DisplayMemberBinding="{Binding Name}"
+                        SelectedItem="{Binding Device}" />
                     <Button
                         Grid.Column="2"
                         MinWidth="0"
@@ -217,13 +212,8 @@
                         Grid.Column="1"
                         HorizontalAlignment="Stretch"
                         ItemsSource="{Binding Controllers}"
-                        SelectedIndex="{Binding Controller}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate DataType="models:ControllerModel">
-                                <TextBlock Text="{Binding Name}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                        DisplayMemberBinding="{Binding Name}"
+                        SelectedItem="{Binding Controller}" />
                 </Grid>
             </Grid>
         </StackPanel>

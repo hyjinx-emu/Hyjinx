@@ -95,28 +95,23 @@ public partial class InputViewModel : BaseModel, IDisposable
     [ObservableProperty]
     public partial ObservableCollection<ControllerModel> Controllers { get; set; } = new();
 
-    private int _controller;
+    private ControllerModel? _controller;
 
-    public int Controller
+    public ControllerModel? Controller
     {
         get => _controller;
         set
         {
+            OnPropertyChanging();
+
             _controller = value;
 
-            if (_controller == -1)
+            if (_controller != null)
             {
-                _controller = 0;
-            }
-
-            if (Controllers.Count > 0 && value < Controllers.Count && _controller > -1)
-            {
-                ControllerType controller = Controllers[_controller].Type;
-
                 IsLeft = true;
                 IsRight = true;
 
-                switch (controller)
+                switch (_controller.Type)
                 {
                     case ControllerType.Handheld:
                         ControllerImage = JoyConPairResource;
@@ -355,8 +350,6 @@ public partial class InputViewModel : BaseModel, IDisposable
         if (PlayerId == PlayerIndex.Handheld)
         {
             Controllers.Add(new(ControllerType.Handheld, LocaleManager.Instance[LocaleKeys.ControllerSettingsControllerTypeHandheld]));
-
-            Controller = 0;
         }
         else
         {
@@ -365,14 +358,15 @@ public partial class InputViewModel : BaseModel, IDisposable
             Controllers.Add(new(ControllerType.JoyconLeft, LocaleManager.Instance[LocaleKeys.ControllerSettingsControllerTypeJoyConLeft]));
             Controllers.Add(new(ControllerType.JoyconRight, LocaleManager.Instance[LocaleKeys.ControllerSettingsControllerTypeJoyConRight]));
 
-            if (Config != null && Controllers.ToList().FindIndex(x => x.Type == Config.ControllerType) != -1)
+            if (Config != null)
             {
-                Controller = Controllers.ToList().FindIndex(x => x.Type == Config.ControllerType);
+                Controller = Controllers.SingleOrDefault(o => o.Type == Config.ControllerType);
             }
-            else
-            {
-                Controller = 0;
-            }
+        }
+
+        if (Controller == null)
+        {
+            Controller = Controllers.First();
         }
     }
 
@@ -734,7 +728,7 @@ public partial class InputViewModel : BaseModel, IDisposable
                     config = (ConfigViewModel as ControllerInputViewModel).Config.GetConfig();
                 }
 
-                config.ControllerType = Controllers[_controller].Type;
+                config.ControllerType = Controller.Type;
 
                 // string jsonString = JsonHelper.Serialize(config, _serializerContext.InputConfig);
                 // await File.WriteAllTextAsync(path, jsonString);
@@ -808,7 +802,7 @@ public partial class InputViewModel : BaseModel, IDisposable
             var config = !IsController
                 ? (ConfigViewModel as KeyboardInputViewModel).Config.GetConfig()
                 : (ConfigViewModel as ControllerInputViewModel).Config.GetConfig();
-            config.ControllerType = Controllers[_controller].Type;
+            config.ControllerType = Controller.Type;
             config.PlayerIndex = PlayerId;
 
             int i = newConfig.FindIndex(x => x.PlayerIndex == PlayerId);
