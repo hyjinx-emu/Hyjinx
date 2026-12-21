@@ -497,9 +497,12 @@ public partial class InputViewModel : BaseModel, IDisposable
 
     public InputConfig LoadDefaultConfiguration()
     {
-        var activeDevice = Devices.FirstOrDefault();
-
-        if (Device != null)
+        DeviceModel activeDevice;
+        if (Device == null)
+        {
+            activeDevice = Devices.First();
+        }
+        else
         {
             activeDevice = Device;
         }
