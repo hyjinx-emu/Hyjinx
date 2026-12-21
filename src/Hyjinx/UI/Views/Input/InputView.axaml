@@ -5,6 +5,7 @@
     xmlns:locale="clr-namespace:Hyjinx.Ava.Localization"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:c="clr-namespace:Avalonia.Collections;assembly=Avalonia.Base"
     xmlns:models="clr-namespace:Hyjinx.Ava.UI.Models"
     xmlns:views="clr-namespace:Hyjinx.Ava.UI.Views.Input"
     xmlns:viewModels="clr-namespace:Hyjinx.Ava.UI.ViewModels.Input"
@@ -63,23 +64,22 @@
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
                         SelectionChanged="PlayerIndexBox_OnSelectionChanged"
-                        SelectedIndex="{Binding PlayerId}">
-                        <ComboBox.Items>
-                          <models:PlayerModel Id="Player1" Name="{locale:Locale ControllerSettingsPlayer1}" />
-                          <models:PlayerModel Id="Player2" Name="{locale:Locale ControllerSettingsPlayer2}" />
-                          <models:PlayerModel Id="Player3" Name="{locale:Locale ControllerSettingsPlayer3}" />
-                          <models:PlayerModel Id="Player4" Name="{locale:Locale ControllerSettingsPlayer4}" />
-                          <models:PlayerModel Id="Player5" Name="{locale:Locale ControllerSettingsPlayer5}" />
-                          <models:PlayerModel Id="Player6" Name="{locale:Locale ControllerSettingsPlayer6}" />
-                          <models:PlayerModel Id="Player7" Name="{locale:Locale ControllerSettingsPlayer7}" />
-                          <models:PlayerModel Id="Player8" Name="{locale:Locale ControllerSettingsPlayer8}" />
-                          <models:PlayerModel Id="Handheld" Name="{locale:Locale ControllerSettingsHandheld}" />
-                        </ComboBox.Items>
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="models:PlayerModel">
-                                <TextBlock Text="{Binding Name}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
+                        DisplayMemberBinding="{Binding Name}"
+                        SelectedValueBinding="{Binding Id}"
+                        SelectedValue="{Binding PlayerId}">
+                        <ComboBox.ItemsSource>
+                          <c:AvaloniaList x:TypeArguments="models:PlayerModel">
+                            <models:PlayerModel Id="Player1" Name="{locale:Locale ControllerSettingsPlayer1}" />
+                            <models:PlayerModel Id="Player2" Name="{locale:Locale ControllerSettingsPlayer2}" />
+                            <models:PlayerModel Id="Player3" Name="{locale:Locale ControllerSettingsPlayer3}" />
+                            <models:PlayerModel Id="Player4" Name="{locale:Locale ControllerSettingsPlayer4}" />
+                            <models:PlayerModel Id="Player5" Name="{locale:Locale ControllerSettingsPlayer5}" />
+                            <models:PlayerModel Id="Player6" Name="{locale:Locale ControllerSettingsPlayer6}" />
+                            <models:PlayerModel Id="Player7" Name="{locale:Locale ControllerSettingsPlayer7}" />
+                            <models:PlayerModel Id="Player8" Name="{locale:Locale ControllerSettingsPlayer8}" />
+                            <models:PlayerModel Id="Handheld" Name="{locale:Locale ControllerSettingsHandheld}" />
+                          </c:AvaloniaList>
+                        </ComboBox.ItemsSource>
                     </ComboBox>
                 </Grid>
                 <!-- Profile Selection -->

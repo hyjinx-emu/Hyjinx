@@ -66,7 +66,7 @@ public partial class InputViewModel : BaseModel, IDisposable
     [ObservableProperty]
     public partial object ConfigViewModel { get; set; }
 
-    private PlayerIndex _playerId;
+    private PlayerIndex _playerId = PlayerIndex.Player1;
 
     public PlayerIndex PlayerId
     {
@@ -80,11 +80,6 @@ public partial class InputViewModel : BaseModel, IDisposable
 
             IsModified = false;
             _playerId = value;
-
-            if (!Enum.IsDefined(typeof(PlayerIndex), _playerId))
-            {
-                _playerId = PlayerIndex.Player1;
-            }
 
             LoadConfiguration();
             LoadDevice();
