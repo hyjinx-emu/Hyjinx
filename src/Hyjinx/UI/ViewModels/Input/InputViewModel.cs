@@ -53,10 +53,10 @@ public partial class InputViewModel : BaseModel, IDisposable
     public partial ObservableCollection<DeviceModel> Devices { get; set; } = new();
 
     [ObservableProperty]
-    public partial ObservableCollection<ControllerModel> Controllers { get; set; }
+    public partial ObservableCollection<ControllerModel> Controllers { get; set; } = new();
 
     [ObservableProperty]
-    public partial AvaloniaList<string> ProfilesList { get; set; }
+    public partial AvaloniaList<string> ProfilesList { get; set; } = new();
 
     // XAML Flags
     public bool ShowSettings => Device != null;
@@ -157,7 +157,7 @@ public partial class InputViewModel : BaseModel, IDisposable
             NotifyChanges();
         }
     }
-    private string _controllerImage;
+    private string _controllerImage = ProControllerResource;
 
     public string ControllerImage
     {
@@ -218,7 +218,7 @@ public partial class InputViewModel : BaseModel, IDisposable
 
     public InputConfig Config { get; set; }
 
-    public InputViewModel(UserControl owner) : this()
+    public InputViewModel(UserControl owner)
     {
         if (!IsDesignMode)
         {
@@ -239,15 +239,6 @@ public partial class InputViewModel : BaseModel, IDisposable
 
             PlayerId = PlayerIndex.Player1;
         }
-    }
-
-    public InputViewModel()
-    {
-        Controllers = new ObservableCollection<ControllerModel>();
-        Devices = new ObservableCollection<DeviceModel>();
-        ProfilesList = new AvaloniaList<string>();
-
-        ControllerImage = ProControllerResource;
     }
 
     private void LoadConfiguration(InputConfig inputConfig = null)
