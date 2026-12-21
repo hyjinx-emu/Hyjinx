@@ -150,6 +150,7 @@ public partial class InputViewModel : BaseModel, IDisposable
             NotifyChanges();
         }
     }
+
     private string _controllerImage = ProControllerResource;
 
     public string ControllerImage
@@ -164,20 +165,19 @@ public partial class InputViewModel : BaseModel, IDisposable
         }
     }
 
-    public SvgImage Image
+    public SvgImage? Image
     {
         get
         {
-            SvgImage image = new();
-
-            if (!string.IsNullOrWhiteSpace(_controllerImage))
+            if (!string.IsNullOrWhiteSpace(ControllerImage))
             {
-                SvgSource source = SvgSource.LoadFromStream(EmbeddedResources.GetStream(_controllerImage));
-
-                image.Source = source;
+                return new SvgImage
+                {
+                    Source = SvgSource.LoadFromStream(EmbeddedResources.GetStream(ControllerImage))
+                };
             }
 
-            return image;
+            return null;
         }
     }
 
@@ -298,7 +298,11 @@ public partial class InputViewModel : BaseModel, IDisposable
             return;
         }
 
-        string id = GetCurrentGamepadId();        
+        string? id = GetCurrentGamepadId();
+        if (id == null)
+        {
+            return;
+        }
 
         if (Device.Type == DeviceType.Keyboard)
         {
