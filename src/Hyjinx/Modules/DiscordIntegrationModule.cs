@@ -59,7 +59,9 @@ internal partial class DiscordIntegrationModule : IModule
                 if (discordClient != null)
                 {
                     discordClient.ClearPresence();
+
                     discordClient.Dispose();
+                    discordClient = null;
                 }
             }
         }
@@ -73,7 +75,9 @@ internal partial class DiscordIntegrationModule : IModule
             }
 
             discordClient.ClearPresence();
+
             discordClient.Dispose();
+            discordClient = null;
         }
 
         public void Handle(GameStoppedEvent evnt)
@@ -202,7 +206,9 @@ internal partial class DiscordIntegrationModule : IModule
             if (!config.EnableDiscordIntegration && discordClient != null)
             {
                 discordClient.ClearPresence();
+
                 discordClient.Dispose();
+                discordClient = null;
             }
 
             // If we need to activate it and the client isn't active, initialize it.
