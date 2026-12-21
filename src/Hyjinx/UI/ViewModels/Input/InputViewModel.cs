@@ -249,7 +249,7 @@ public partial class InputViewModel : BaseModel, IDisposable
         }
     }
 
-    public void LoadDevice()
+    private void LoadDevice()
     {
         if (Config == null || Config.Backend == InputBackendType.Invalid)
         {
@@ -337,7 +337,7 @@ public partial class InputViewModel : BaseModel, IDisposable
         return Device.Id.Split(" ")[0];
     }
 
-    public void LoadControllers()
+    private void LoadControllers()
     {
         Controllers.Clear();
 
@@ -477,7 +477,7 @@ public partial class InputViewModel : BaseModel, IDisposable
         }
     }
 
-    public InputConfig LoadDefaultConfiguration()
+    private InputConfig LoadDefaultConfiguration()
     {
         DeviceModel activeDevice;
         if (Device == null)
@@ -815,11 +815,6 @@ public partial class InputViewModel : BaseModel, IDisposable
         // Atomically replace and signal input change.
         // NOTE: Do not modify InputConfig.Value directly as other code depends on the on-change event.
         ConfigurationState.Instance.Hid.InputConfig.Value = newConfig;
-    }
-
-    public void NotifyChange(string property)
-    {
-        OnPropertyChanged(property);
     }
 
     public void NotifyChanges()
