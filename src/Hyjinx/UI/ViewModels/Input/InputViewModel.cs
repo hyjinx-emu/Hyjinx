@@ -453,17 +453,16 @@ public partial class InputViewModel : BaseModel, IDisposable
         }
     }
 
-    private string? GetProfileBasePath()
+    private string GetProfileBasePath()
     {
-        if (Device == null)
-        {
-            return null;
-        }
-
-        var type = Device.Type;
         string path = AppDataManager.ProfilesDirPath;
 
-        return type switch
+        if (Device == null)
+        {
+            return path;
+        }
+
+        return Device.Type switch
         {
             DeviceType.Keyboard => Path.Combine(path, "keyboard"),
             DeviceType.Controller => Path.Combine(path, "controller"),
@@ -563,8 +562,7 @@ public partial class InputViewModel : BaseModel, IDisposable
         }
         else if (activeDevice.Type == DeviceType.Controller)
         {
-            bool isNintendoStyle = Devices.ToList().Find(x => x.Id == activeDevice.Id).Name.Contains("Nintendo");
-
+            bool isNintendoStyle = Devices.Single(o => o.Id == activeDevice.Id).Name.Contains("Nintendo");
             string id = activeDevice.Id.Split(" ")[0];
 
             config = new StandardControllerInputConfig
