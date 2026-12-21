@@ -78,6 +78,7 @@ public partial class InputViewModel : BaseModel, IDisposable
                 return;
             }
 
+            OnPropertyChanging();
             IsModified = false;
             _playerId = value;
 
@@ -86,7 +87,6 @@ public partial class InputViewModel : BaseModel, IDisposable
             LoadProfiles();
 
             _isLoaded = true;
-
             OnPropertyChanged();
         }
     }
@@ -241,7 +241,7 @@ public partial class InputViewModel : BaseModel, IDisposable
 
     private void LoadConfiguration(InputConfig inputConfig = null)
     {
-        Config = inputConfig ?? ConfigurationState.Instance.Hid.InputConfig.Value.Find(inputConfig => inputConfig.PlayerIndex == _playerId);
+        Config = inputConfig ?? ConfigurationState.Instance.Hid.InputConfig.Value.Find(inputConfig => inputConfig.PlayerIndex == PlayerId);
 
         if (Config is StandardKeyboardInputConfig keyboardInputConfig)
         {
@@ -352,7 +352,7 @@ public partial class InputViewModel : BaseModel, IDisposable
     {
         Controllers.Clear();
 
-        if (_playerId == PlayerIndex.Handheld)
+        if (PlayerId == PlayerIndex.Handheld)
         {
             Controllers.Add(new(ControllerType.Handheld, LocaleManager.Instance[LocaleKeys.ControllerSettingsControllerTypeHandheld]));
 
@@ -629,7 +629,7 @@ public partial class InputViewModel : BaseModel, IDisposable
             throw new NotSupportedException($"Device type {activeDevice.Type} is not supported.");
         }
 
-        config.PlayerIndex = _playerId;
+        config.PlayerIndex = PlayerId;
 
         return config;
     }
@@ -809,7 +809,7 @@ public partial class InputViewModel : BaseModel, IDisposable
                 ? (ConfigViewModel as KeyboardInputViewModel).Config.GetConfig()
                 : (ConfigViewModel as ControllerInputViewModel).Config.GetConfig();
             config.ControllerType = Controllers[_controller].Type;
-            config.PlayerIndex = _playerId;
+            config.PlayerIndex = PlayerId;
 
             int i = newConfig.FindIndex(x => x.PlayerIndex == PlayerId);
             if (i == -1)
