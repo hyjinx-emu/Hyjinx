@@ -1,23 +1,17 @@
 using Avalonia.Svg.Skia;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Hyjinx.Ava.UI.Models.Input;
 using Hyjinx.Ava.UI.Views.Input;
 
 namespace Hyjinx.Ava.UI.ViewModels.Input;
 
-public class ControllerInputViewModel : BaseModel
+public partial class ControllerInputViewModel : BaseModel
 {
-    private GamepadInputConfig _config;
-    public GamepadInputConfig Config
-    {
-        get => _config;
-        set
-        {
-            _config = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial GamepadInputConfig Config { get; set; }
 
     private bool _isLeft;
+
     public bool IsLeft
     {
         get => _isLeft;
@@ -30,6 +24,7 @@ public class ControllerInputViewModel : BaseModel
     }
 
     private bool _isRight;
+
     public bool IsRight
     {
         get => _isRight;
@@ -43,16 +38,8 @@ public class ControllerInputViewModel : BaseModel
 
     public bool HasSides => IsLeft ^ IsRight;
 
-    private SvgImage _image;
-    public SvgImage Image
-    {
-        get => _image;
-        set
-        {
-            _image = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial SvgImage Image { get; set; }
 
     public readonly InputViewModel ParentModel;
 

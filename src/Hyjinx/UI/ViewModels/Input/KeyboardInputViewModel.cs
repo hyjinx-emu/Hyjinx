@@ -1,22 +1,16 @@
 using Avalonia.Svg.Skia;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Hyjinx.Ava.UI.Models.Input;
 
 namespace Hyjinx.Ava.UI.ViewModels.Input;
 
-public class KeyboardInputViewModel : BaseModel
+public partial class KeyboardInputViewModel : BaseModel
 {
-    private KeyboardInputConfig _config;
-    public KeyboardInputConfig Config
-    {
-        get => _config;
-        set
-        {
-            _config = value;
-            OnPropertyChanged();
-        }
-    }
-
+    [ObservableProperty]
+    public partial KeyboardInputConfig Config { get; set; }
+    
     private bool _isLeft;
+
     public bool IsLeft
     {
         get => _isLeft;
@@ -29,6 +23,7 @@ public class KeyboardInputViewModel : BaseModel
     }
 
     private bool _isRight;
+
     public bool IsRight
     {
         get => _isRight;
@@ -42,16 +37,8 @@ public class KeyboardInputViewModel : BaseModel
 
     public bool HasSides => IsLeft ^ IsRight;
 
-    private SvgImage _image;
-    public SvgImage Image
-    {
-        get => _image;
-        set
-        {
-            _image = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial SvgImage Image { get; set; }
 
     public readonly InputViewModel ParentModel;
 
