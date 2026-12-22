@@ -436,39 +436,18 @@ public partial class InputViewModel : BaseModel, IDisposable
         }
     }
 
-    private string GetProfileBasePath()
-    {
-        string path = AppDataManager.ProfilesDirPath;
-
-        if (Device == null)
-        {
-            return path;
-        }
-
-        return Device.Type switch
-        {
-            DeviceType.Keyboard => Path.Combine(path, "keyboard"),
-            DeviceType.Controller => Path.Combine(path, "controller"),
-            _ => path
-        };
-    }
-
     private void LoadProfiles()
     {
         ProfilesList.Clear();
+        ProfilesList.Add(LocaleManager.Instance[LocaleKeys.ControllerSettingsProfileDefault]);
 
-        string basePath = GetProfileBasePath();
-
-        if (!Directory.Exists(basePath))
+        string basePath = AppDataManager.ProfilesDirPath;
+        if (Directory.Exists(basePath))
         {
-            Directory.CreateDirectory(basePath);
-        }
-
-        ProfilesList.Add((LocaleManager.Instance[LocaleKeys.ControllerSettingsProfileDefault]));
-
-        foreach (string profile in Directory.GetFiles(basePath, "*.json", SearchOption.AllDirectories))
-        {
-            ProfilesList.Add(Path.GetFileNameWithoutExtension(profile));
+            foreach (string profile in Directory.GetFiles(basePath, "*.json", SearchOption.AllDirectories))
+            {
+                ProfilesList.Add(Path.GetFileNameWithoutExtension(profile));
+            }
         }
 
         if (string.IsNullOrWhiteSpace(ProfileName))
@@ -531,8 +510,7 @@ public partial class InputViewModel : BaseModel, IDisposable
         }
         else
         {
-            string path = Path.Combine(GetProfileBasePath(), ProfileName + ".json");
-
+            string path = AppDataManager.GetProfileConfigPath(ProfileName);
             if (!File.Exists(path))
             {
                 int index = ProfilesList.IndexOf(ProfileName);
@@ -598,7 +576,7 @@ public partial class InputViewModel : BaseModel, IDisposable
 
             if (validFileName)
             {
-                string path = Path.Combine(GetProfileBasePath(), ProfileName + ".json");
+                string path = AppDataManager.GetProfileConfigPath(ProfileName);
 
                 InputConfig config = null;
 
@@ -643,7 +621,7 @@ public partial class InputViewModel : BaseModel, IDisposable
 
         if (result == UserResult.Yes)
         {
-            string path = Path.Combine(GetProfileBasePath(), ProfileName + ".json");
+            string path = AppDataManager.GetProfileConfigPath(ProfileName);
 
             if (File.Exists(path))
             {
