@@ -16,7 +16,6 @@ using Hyjinx.Common;
 using Hyjinx.Common.Configuration;
 using Hyjinx.Common.Configuration.Hid;
 using Hyjinx.Common.Configuration.Hid.Controller;
-using Hyjinx.Common.Configuration.Hid.Controller.Motion;
 using Hyjinx.Common.Configuration.Hid.Keyboard;
 using Hyjinx.Input;
 using Hyjinx.Logging.Abstractions;
@@ -27,9 +26,6 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using ConfigGamepadInputId = Hyjinx.Common.Configuration.Hid.Controller.GamepadInputId;
-using ConfigStickInputId = Hyjinx.Common.Configuration.Hid.Controller.StickInputId;
-using Key = Hyjinx.Common.Configuration.Hid.Key;
 
 namespace Hyjinx.Ava.UI.ViewModels.Input;
 
@@ -175,7 +171,7 @@ public partial class InputViewModel : BaseModel, IDisposable
     public partial AvaloniaList<string> ProfilesList { get; set; } = new();
 
     [ObservableProperty]
-    public partial string ProfileName { get; set; }
+    public partial string? ProfileName { get; set; }
 
     [ObservableProperty]
     public partial ObservableCollection<DeviceModel> Devices { get; set; } = new();
@@ -439,7 +435,6 @@ public partial class InputViewModel : BaseModel, IDisposable
     private void LoadProfiles()
     {
         ProfilesList.Clear();
-        ProfilesList.Add(LocaleManager.Instance[LocaleKeys.ControllerSettingsProfileDefault]);
 
         string basePath = AppDataManager.ProfilesDirPath;
         if (Directory.Exists(basePath))
@@ -450,10 +445,7 @@ public partial class InputViewModel : BaseModel, IDisposable
             }
         }
 
-        if (string.IsNullOrWhiteSpace(ProfileName))
-        {
-            ProfileName = LocaleManager.Instance[LocaleKeys.ControllerSettingsProfileDefault];
-        }
+        ProfileName = ProfilesList.FirstOrDefault();
     }
 
     private InputConfig LoadDefaultConfiguration()
