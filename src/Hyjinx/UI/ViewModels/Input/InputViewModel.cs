@@ -435,13 +435,20 @@ public partial class InputViewModel : BaseModel, IDisposable
     private void LoadProfiles()
     {
         ProfilesList.Clear();
+        ProfilesList.Add(LocaleManager.Instance[LocaleKeys.ControllerSettingsProfileDefault]);
 
         string basePath = AppDataManager.ProfilesDirPath;
         if (Directory.Exists(basePath))
         {
             foreach (string profile in Directory.GetFiles(basePath, "*.json", SearchOption.AllDirectories))
             {
-                ProfilesList.Add(Path.GetFileNameWithoutExtension(profile));
+                var profileName = Path.GetFileNameWithoutExtension(profile);
+                if (ProfilesList.Contains(profileName))
+                {
+                    continue;
+                }
+
+                ProfilesList.Add(profileName);
             }
         }
 
@@ -546,55 +553,40 @@ public partial class InputViewModel : BaseModel, IDisposable
 
     public async void SaveProfile()
     {
-        if (Device == null)
+        if (Device == null || ConfigViewModel == null || string.IsNullOrEmpty(ProfileName))
         {
             return;
         }
 
-        if (ConfigViewModel == null)
+        bool validFileName = ProfileName.IndexOfAny(Path.GetInvalidFileNameChars()) == -1;
+        if (!validFileName)
         {
+            await ContentDialogHelper.CreateErrorDialog(LocaleManager.Instance[LocaleKeys.DialogProfileInvalidProfileNameErrorMessage]);
             return;
         }
 
-        if (ProfileName == LocaleManager.Instance[LocaleKeys.ControllerSettingsProfileDefault])
+        string path = AppDataManager.GetProfileConfigPath(ProfileName);
+
+        var layout = new ProfileFileFormat();
+
+        if (IsKeyboard)
         {
-            await ContentDialogHelper.CreateErrorDialog(LocaleManager.Instance[LocaleKeys.DialogProfileDefaultProfileOverwriteErrorMessage]);
+            var config = (ConfigViewModel as KeyboardInputViewModel).Config.GetConfig();
+            config.ControllerType = Controller.Type;
 
-            return;
+            layout.InputOptions.KeyboardBindings.Add(config);
         }
-        else
+        else if (IsController)
         {
-            bool validFileName = ProfileName.IndexOfAny(Path.GetInvalidFileNameChars()) == -1;
+            var config = (ConfigViewModel as ControllerInputViewModel).Config.GetConfig();
+            config.ControllerType = Controller.Type;
 
-            if (validFileName)
-            {
-                string path = AppDataManager.GetProfileConfigPath(ProfileName);
-
-                InputConfig config = null;
-
-                if (IsKeyboard)
-                {
-                    config = (ConfigViewModel as KeyboardInputViewModel).Config.GetConfig();
-                }
-                else if (IsController)
-                {
-                    config = (ConfigViewModel as ControllerInputViewModel).Config.GetConfig();
-                }
-
-                config.ControllerType = Controller.Type;
-
-                // string jsonString = JsonHelper.Serialize(config, _serializerContext.InputConfig);
-                // await File.WriteAllTextAsync(path, jsonString);
-
-                throw new NotImplementedException();
-
-                LoadProfiles();
-            }
-            else
-            {
-                await ContentDialogHelper.CreateErrorDialog(LocaleManager.Instance[LocaleKeys.DialogProfileInvalidProfileNameErrorMessage]);
-            }
+            layout.InputOptions.ControllerBindings.Add(config);
         }
+
+        layout.Save(path);
+
+        LoadProfiles();
     }
 
     public async void RemoveProfile()
@@ -652,7 +644,7 @@ public partial class InputViewModel : BaseModel, IDisposable
                 inputConfig.Id = device.Id.Split(" ")[0];
             }
 
-            var config = !IsController
+            InputConfig config = !IsController
                 ? (ConfigViewModel as KeyboardInputViewModel).Config.GetConfig()
                 : (ConfigViewModel as ControllerInputViewModel).Config.GetConfig();
             config.ControllerType = Controller.Type;
