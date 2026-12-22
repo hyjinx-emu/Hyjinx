@@ -265,15 +265,18 @@ public partial class AppDataManager
         }
     }
 
+    public static string GetProfileConfigPath(string profileName) =>
+        Path.GetFullPath(Path.Combine(ProfilesDirPath, $"{profileName}.json"));
+
     public static string GetUserConfigPath() =>
-        Path.Combine(BaseDirPath, ConfigFileName);
+        Path.GetFullPath(Path.Combine(BaseDirPath, ConfigFileName));
 
     public static string GetGameConfigPath(string applicationId) =>
-        Path.Combine(GamesDirPath, applicationId, ConfigFileName);
+        Path.GetFullPath(Path.Combine(GamesDirPath, applicationId, ConfigFileName));
 
     public static string GetModsPath() =>
-        CustomModsPath ?? Directory.CreateDirectory(Path.Combine(BaseDirPath, DefaultModsDir)).FullName;
+        Path.GetFullPath(CustomModsPath ?? Directory.CreateDirectory(Path.Combine(BaseDirPath, DefaultModsDir)).FullName);
 
     public static string GetSdModsPath() =>
-        CustomSdModsPath ?? Directory.CreateDirectory(Path.Combine(BaseDirPath, DefaultSdcardDir, "atmosphere")).FullName;
+        Path.GetFullPath(CustomSdModsPath ?? Directory.CreateDirectory(Path.Combine(BaseDirPath, DefaultSdcardDir, "atmosphere")).FullName);
 }

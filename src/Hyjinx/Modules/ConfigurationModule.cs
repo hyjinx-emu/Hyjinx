@@ -31,6 +31,7 @@ internal class ConfigurationModule : IModule
         ConfigurationManager.ApplyUserConfig();
 
         services.AddSingleton<IGameConfigurationManager>(ConfigurationManager);
+        services.AddSingleton<IProfileConfigurationManager>(ConfigurationManager);
 
         // Attach the configuration and bind the object.
         var config = ConfigurationManager.GetConfiguration();
@@ -56,9 +57,11 @@ internal class ConfigurationModule : IModule
     /// <summary>
     /// A manager for handling application configuration files being applied during execution.
     /// </summary>
-    internal sealed class ApplicationConfigurationManager : IGameConfigurationManager, IDisposable
+    internal sealed class ApplicationConfigurationManager : IProfileConfigurationManager, IGameConfigurationManager, IDisposable
     {
         private readonly ConfigurationManager _configManager;
+
+        private string? _currentProfileConfig;
         private string? _currentGameConfig;
 
         public ApplicationConfigurationManager() : this(new()) { }
@@ -127,6 +130,49 @@ internal class ConfigurationModule : IModule
             {
                 _configManager.Sources.Remove(existing);
                 _currentGameConfig = null;
+            }
+        }
+
+        public void ApplyProfileConfig(string profileName)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(profileName);
+
+            GuardProfileConfigMustNotAlreadyBeActive();
+
+            string profileConfigName = AppDataManager.GetProfileConfigPath(profileName);
+            if (!File.Exists(profileConfigName))
+            {
+                throw new FileNotFoundException($"The profile config file '{profileConfigName}' does not exist.", profileConfigName);
+            }
+
+            _configManager.AddJsonFile(profileConfigName, false, true);
+            _currentProfileConfig = profileConfigName;
+        }
+
+        private void GuardProfileConfigMustNotAlreadyBeActive()
+        {
+            if (_currentProfileConfig != null)
+            {
+                throw new InvalidOperationException("The profile configuration has already been set.");
+            }
+        }
+
+        public void ClearProfileConfig()
+        {
+            if (string.IsNullOrEmpty(_currentProfileConfig))
+            {
+                return;
+            }
+
+            var current = new FileInfo(_currentProfileConfig);
+            var existing = _configManager.Sources.OfType<JsonConfigurationSource>().SingleOrDefault(o =>
+                string.Equals(o.Path, current.Name, StringComparison.CurrentCultureIgnoreCase) &&
+                string.Equals(Path.TrimEndingDirectorySeparator(((PhysicalFileProvider)o.FileProvider!)?.Root!), current.Directory!.FullName, StringComparison.CurrentCultureIgnoreCase));
+
+            if (existing != null)
+            {
+                _configManager.Sources.Remove(existing);
+                _currentProfileConfig = null;
             }
         }
 

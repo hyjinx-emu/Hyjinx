@@ -40,10 +40,19 @@ internal partial class ConfigurationModuleTests
     }
 
     [Test]
-    public void ThrowsAnExceptionWhenApplicationIdIsNullOrEmpty()
+    public void ThrowsAnExceptionWhenApplicationIdIsNullOrWhiteSpace()
     {
         Assert.Throws<ArgumentNullException>(() => target.ApplyGameConfig(null!));
         Assert.Throws<ArgumentException>(() => target.ApplyGameConfig(""));
+        Assert.Throws<ArgumentException>(() => target.ApplyGameConfig("     "));
+    }
+
+    [Test]
+    public void ThrowsAnExceptionWhenProfileNameIsNullOrWhiteSpace()
+    {
+        Assert.Throws<ArgumentNullException>(() => target.ApplyProfileConfig(null!));
+        Assert.Throws<ArgumentException>(() => target.ApplyProfileConfig(""));
+        Assert.Throws<ArgumentException>(() => target.ApplyProfileConfig("     "));
     }
 
     [Test]
@@ -90,7 +99,7 @@ internal partial class ConfigurationModuleTests
     }
 
     [Test]
-    public void DoesNothingWhenCalledTwice()
+    public void DoesNothingWhenGameConfigClearedTwice()
     {
         target.ApplyGameConfig("123456abcd123456");
 
@@ -100,5 +109,59 @@ internal partial class ConfigurationModuleTests
 
         Assert.That(configManager.Sources.Count, Is.EqualTo(0));
         Assert.DoesNotThrow(target.ClearGameConfig);
+    }
+
+    [Test]
+    public void AppliesTheCustomProfileConfiguration()
+    {
+        target.ApplyProfileConfig("Custom");
+
+        Assert.That(configManager.Sources.Count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void ThrowsAnExceptionWhenProfileConfigurationIsAlreadyApplied()
+    {
+        target.ApplyProfileConfig("Custom");
+
+        Assert.That(configManager.Sources.Count, Is.EqualTo(1));
+        Assert.Throws<InvalidOperationException>(() => target.ApplyProfileConfig("Other"));
+    }
+
+    [Test]
+    public void ThrowsAnExceptionWhenProfileIsNotFound()
+    {
+        Assert.Throws<FileNotFoundException>(() => target.ApplyProfileConfig("NonExistant"));
+    }
+
+    [Test]
+    public void DoesNothingWhenProfileConfigIsNotApplied()
+    {
+        Assert.DoesNotThrow(target.ClearProfileConfig);
+    }
+
+    [Test]
+    public void ClearsTheProfileConfigurationWhenApplied()
+    {
+        target.ApplyProfileConfig("Custom");
+
+        Assert.That(configManager.Sources.Count, Is.EqualTo(1));
+
+        target.ClearProfileConfig();
+
+        Assert.That(configManager.Sources.Count, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void DoesNothingWhenProfileConfigClearedTwice()
+    {
+        target.ApplyProfileConfig("Custom");
+
+        Assert.That(configManager.Sources.Count, Is.EqualTo(1));
+
+        target.ClearProfileConfig();
+
+        Assert.That(configManager.Sources.Count, Is.EqualTo(0));
+        Assert.DoesNotThrow(target.ClearProfileConfig);
     }
 }
