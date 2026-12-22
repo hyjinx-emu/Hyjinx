@@ -648,6 +648,16 @@ public class ConfigurationState : IDisposable
         _initialized = true;
     }
 
+    public void Reload()
+    {
+        if (!_initialized)
+        {
+            throw new InvalidOperationException("The instance must be initialized.");
+        }
+
+        Load(_options!.CurrentValue);
+    }
+
     private void Load(ConfigurationFileFormat configurationFileFormat)
     {
         Logger.EnableFileLog.Value = configurationFileFormat.EnableFileLog;
