@@ -1,5 +1,7 @@
 using Hyjinx.Ava.Configuration;
+using Hyjinx.Ava.Configuration.UI;
 using Hyjinx.Common.Configuration;
+using Hyjinx.Common.Configuration.Hid;
 using Hyjinx.Extensions.Abstractions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Json;
@@ -38,15 +40,21 @@ internal class ConfigurationModule : IModule
         services.AddSingleton(config);
         services.AddOptions<ConfigurationFileFormat>().Bind(config);
 
-        // Add the configuration state initializer.
-        services.AddTransient<ISupportInitialization, ConfigurationStateInitializer>();
+        // Register all the options types.
+        services.AddOptions<GuiColumns>().Bind(config.GetSection(nameof(ConfigurationFileFormat.GuiColumns)));
+        services.AddOptions<ColumnSort>().Bind(config.GetSection(nameof(ConfigurationFileFormat.ColumnSort)));
+        services.AddOptions<ShownFileTypes>().Bind(config.GetSection(nameof(ConfigurationFileFormat.ShownFileTypes)));
+        services.AddOptions<WindowStartup>().Bind(config.GetSection(nameof(ConfigurationFileFormat.WindowStartup)));
+        services.AddOptions<KeyboardHotkeys>().Bind(config.GetSection(nameof(ConfigurationFileFormat.Hotkeys)));
+
+        services.AddTransient<ISupportInitialization, LegacyConfigurationStateInitializer>();
     }
 
     /// <summary>
     /// A mechanism to initialize the legacy configuration state object.
     /// </summary>
     /// <param name="opts">The configuration file options.</param>
-    internal class ConfigurationStateInitializer(IOptionsMonitor<ConfigurationFileFormat> opts) : ISupportInitialization
+    internal class LegacyConfigurationStateInitializer(IOptionsMonitor<ConfigurationFileFormat> opts) : ISupportInitialization
     {
         public void Initialize()
         {

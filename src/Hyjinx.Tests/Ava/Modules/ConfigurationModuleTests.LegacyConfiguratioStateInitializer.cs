@@ -21,7 +21,7 @@ internal partial class ConfigurationModuleTests
 
         using var serviceProvider = services.BuildServiceProvider();
 
-        var target = new ConfigurationModule.ConfigurationStateInitializer(serviceProvider.GetRequiredService<IOptionsMonitor<ConfigurationFileFormat>>());
+        var target = new ConfigurationModule.LegacyConfigurationStateInitializer(serviceProvider.GetRequiredService<IOptionsMonitor<ConfigurationFileFormat>>());
         Assert.DoesNotThrow(target.Initialize);
     }
 }

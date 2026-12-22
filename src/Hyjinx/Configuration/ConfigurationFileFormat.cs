@@ -414,6 +414,11 @@ public record ConfigurationFileFormat
     public bool UseHypervisor { get; set; } = true;
 
     /// <summary>
+    /// The profile name to load.
+    /// </summary>
+    public string? ProfileName { get; set; }
+
+    /// <summary>
     /// Reads the configuration file from disk.
     /// </summary>
     /// <param name="fileName">The name of the file.</param>
