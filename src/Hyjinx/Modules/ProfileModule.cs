@@ -21,29 +21,29 @@ internal class ProfileModule : IModule
     [ExcludeFromCodeCoverage]
     public void RegisterServices(IServiceCollection services)
     {
-        services.AddSingleton<ISupportInitialization, ProfileConfigurationMonitor>();
+        services.AddSingleton<ISupportInitialization, ProfileManager>();
     }
 
     /// <summary>
-    /// A mechanism which monitors for the profile name being modified to swap the active profile configuration.
+    /// A mechanism which manages the profile name in use by the application.
     /// </summary>
-    internal class ProfileConfigurationMonitor : ISupportInitialization, IDisposable
+    internal class ProfileManager : ISupportInitialization, IDisposable
     {
-        private readonly ILogger<ProfileConfigurationMonitor> logger;
+        private readonly ILogger<ProfileManager> logger;
         private readonly IOptionsMonitor<ConfigurationFileFormat> options;
         private readonly IProfileConfigurationManager manager;
 
         private IDisposable? onOptionsChangedSubscription;
         private string? activeProfile;
 
-        public ProfileConfigurationMonitor(ILogger<ProfileConfigurationMonitor> logger, IOptionsMonitor<ConfigurationFileFormat> options, IProfileConfigurationManager manager)
+        public ProfileManager(ILogger<ProfileManager> logger, IOptionsMonitor<ConfigurationFileFormat> options, IProfileConfigurationManager manager)
         {
             this.logger = logger;
             this.options = options;
             this.manager = manager;
         }
 
-        ~ProfileConfigurationMonitor()
+        ~ProfileManager()
         {
             Dispose(false);
         }
@@ -97,8 +97,7 @@ internal class ProfileModule : IModule
                 CreateDefaultProfileConfiguration(defaultProfileFileName);
             }
 
-            manager.ApplyProfileConfig(defaultProfileName);
-            activeProfile = defaultProfileName;
+            LoadProfileCore(defaultProfileName);
         }
 
         private void CreateDefaultProfileConfiguration(string fileName)
@@ -123,9 +122,7 @@ internal class ProfileModule : IModule
         {
             try
             {
-                manager.ApplyProfileConfig(profileName);
-
-                activeProfile = profileName;
+                LoadProfileCore(profileName);
             }
             catch (FileNotFoundException)
             {
@@ -133,6 +130,16 @@ internal class ProfileModule : IModule
 
                 LoadDefaultProfile();
             }
+        }
+
+        private void LoadProfileCore(string profileName)
+        {
+            manager.ClearProfileConfig();
+
+            manager.ApplyProfileConfig(profileName);
+            logger.LogInformation("Loaded '{ProfileName}'", profileName);
+
+            activeProfile = profileName;
         }
     }
 }
