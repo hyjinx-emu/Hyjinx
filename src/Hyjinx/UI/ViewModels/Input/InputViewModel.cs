@@ -492,131 +492,20 @@ public partial class InputViewModel : BaseModel, IDisposable
         InputConfig config;
         if (activeDevice.Type == DeviceType.Keyboard)
         {
-            string id = activeDevice.Id;
-
-            config = new StandardKeyboardInputConfig
-            {
-                Version = InputConfig.CurrentVersion,
-                Backend = InputBackendType.WindowKeyboard,
-                Id = id,
-                ControllerType = ControllerType.ProController,
-                LeftJoycon = new LeftJoyconCommonConfig<Key>
-                {
-                    DpadUp = Key.Up,
-                    DpadDown = Key.Down,
-                    DpadLeft = Key.Left,
-                    DpadRight = Key.Right,
-                    ButtonMinus = Key.Minus,
-                    ButtonL = Key.E,
-                    ButtonZl = Key.Q,
-                    ButtonSl = Key.Unbound,
-                    ButtonSr = Key.Unbound,
-                },
-                LeftJoyconStick =
-                    new JoyconConfigKeyboardStick<Key>
-                    {
-                        StickUp = Key.W,
-                        StickDown = Key.S,
-                        StickLeft = Key.A,
-                        StickRight = Key.D,
-                        StickButton = Key.F,
-                    },
-                RightJoycon = new RightJoyconCommonConfig<Key>
-                {
-                    ButtonA = Key.Z,
-                    ButtonB = Key.X,
-                    ButtonX = Key.C,
-                    ButtonY = Key.V,
-                    ButtonPlus = Key.Plus,
-                    ButtonR = Key.U,
-                    ButtonZr = Key.O,
-                    ButtonSl = Key.Unbound,
-                    ButtonSr = Key.Unbound,
-                },
-                RightJoyconStick = new JoyconConfigKeyboardStick<Key>
-                {
-                    StickUp = Key.I,
-                    StickDown = Key.K,
-                    StickLeft = Key.J,
-                    StickRight = Key.L,
-                    StickButton = Key.H,
-                },
-            };
+            config = StandardKeyboardInputConfig.CreateDefault();
+            config.Id = activeDevice.Id;
         }
         else if (activeDevice.Type == DeviceType.Controller)
         {
-            bool isNintendoStyle = Devices.Single(o => o.Id == activeDevice.Id).Name.Contains("Nintendo");
-            string id = activeDevice.Id.Split(" ")[0];
-
-            config = new StandardControllerInputConfig
-            {
-                Version = InputConfig.CurrentVersion,
-                Backend = InputBackendType.GamepadSDL2,
-                Id = id,
-                ControllerType = ControllerType.ProController,
-                DeadzoneLeft = 0.1f,
-                DeadzoneRight = 0.1f,
-                RangeLeft = 1.0f,
-                RangeRight = 1.0f,
-                TriggerThreshold = 0.5f,
-                LeftJoycon = new LeftJoyconCommonConfig<ConfigGamepadInputId>
-                {
-                    DpadUp = ConfigGamepadInputId.DpadUp,
-                    DpadDown = ConfigGamepadInputId.DpadDown,
-                    DpadLeft = ConfigGamepadInputId.DpadLeft,
-                    DpadRight = ConfigGamepadInputId.DpadRight,
-                    ButtonMinus = ConfigGamepadInputId.Minus,
-                    ButtonL = ConfigGamepadInputId.LeftShoulder,
-                    ButtonZl = ConfigGamepadInputId.LeftTrigger,
-                    ButtonSl = ConfigGamepadInputId.Unbound,
-                    ButtonSr = ConfigGamepadInputId.Unbound,
-                },
-                LeftJoyconStick = new JoyconConfigControllerStick<ConfigGamepadInputId, ConfigStickInputId>
-                {
-                    Joystick = ConfigStickInputId.Left,
-                    StickButton = ConfigGamepadInputId.LeftStick,
-                    InvertStickX = false,
-                    InvertStickY = false,
-                },
-                RightJoycon = new RightJoyconCommonConfig<ConfigGamepadInputId>
-                {
-                    ButtonA = isNintendoStyle ? ConfigGamepadInputId.A : ConfigGamepadInputId.B,
-                    ButtonB = isNintendoStyle ? ConfigGamepadInputId.B : ConfigGamepadInputId.A,
-                    ButtonX = isNintendoStyle ? ConfigGamepadInputId.X : ConfigGamepadInputId.Y,
-                    ButtonY = isNintendoStyle ? ConfigGamepadInputId.Y : ConfigGamepadInputId.X,
-                    ButtonPlus = ConfigGamepadInputId.Plus,
-                    ButtonR = ConfigGamepadInputId.RightShoulder,
-                    ButtonZr = ConfigGamepadInputId.RightTrigger,
-                    ButtonSl = ConfigGamepadInputId.Unbound,
-                    ButtonSr = ConfigGamepadInputId.Unbound,
-                },
-                RightJoyconStick = new JoyconConfigControllerStick<ConfigGamepadInputId, ConfigStickInputId>
-                {
-                    Joystick = ConfigStickInputId.Right,
-                    StickButton = ConfigGamepadInputId.RightStick,
-                    InvertStickX = false,
-                    InvertStickY = false,
-                },
-                Motion = new StandardMotionConfigController
-                {
-                    MotionBackend = MotionInputBackendType.GamepadDriver,
-                    EnableMotion = true,
-                    Sensitivity = 100,
-                    GyroDeadzone = 1,
-                },
-                Rumble = new RumbleConfigController
-                {
-                    StrongRumble = 1f,
-                    WeakRumble = 1f,
-                    EnableRumble = false,
-                },
-            };
+            config = StandardControllerInputConfig.CreateDefault();
+            config.Id = activeDevice.Id.Split(" ")[0];
         }
         else
         {
             throw new NotSupportedException($"Device type {activeDevice.Type} is not supported.");
         }
 
+        config.Version = InputConfig.CurrentVersion;
         config.PlayerIndex = PlayerId;
 
         return config;
