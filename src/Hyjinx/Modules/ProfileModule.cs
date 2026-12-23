@@ -27,21 +27,10 @@ internal class ProfileModule : IModule
     /// <summary>
     /// A mechanism which manages the profile name in use by the application.
     /// </summary>
-    internal class ProfileManager : ISupportInitialization, IDisposable
+    internal class ProfileManager(ILogger<ProfileManager> logger, IOptionsMonitor<ConfigurationFileFormat> options, IProfileConfigurationManager manager) : ISupportInitialization, IDisposable
     {
-        private readonly ILogger<ProfileManager> logger;
-        private readonly IOptionsMonitor<ConfigurationFileFormat> options;
-        private readonly IProfileConfigurationManager manager;
-
         private IDisposable? onOptionsChangedSubscription;
         private string? activeProfile;
-
-        public ProfileManager(ILogger<ProfileManager> logger, IOptionsMonitor<ConfigurationFileFormat> options, IProfileConfigurationManager manager)
-        {
-            this.logger = logger;
-            this.options = options;
-            this.manager = manager;
-        }
 
         ~ProfileManager()
         {
