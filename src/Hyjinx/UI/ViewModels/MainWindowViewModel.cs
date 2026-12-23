@@ -56,6 +56,7 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
     private readonly Messenger messenger;
     private readonly AutoResetEvent _rendererWaitEvent;
     private readonly IDisposable? _onOptionsChangedSubscription;
+    private readonly IDisposable? _onInputOptionsChangedSubscription;
 
     private string _searchText;
     private Timer _searchTimer;
@@ -79,16 +80,18 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
     [ObservableProperty]
     public partial ApplicationData GridSelectedApplication { get; set; }
 
-    internal EmulationHost AppHost { get; set; }
+    internal EmulationHost? AppHost { get; set; }
     public IServiceProvider ApplicationServices { get; }
     public IOptionsMonitor<ConfigurationFileFormat> Options { get; }
+    public IOptionsMonitor<InputOptions> InputOptions { get; }
 
     [ObservableProperty]
     public partial ShownFileTypes ShownFileTypes { get; set; }
 
-    public MainWindowViewModel(IOptionsMonitor<ConfigurationFileFormat> options, IServiceProvider applicationServices, ILogger<MainWindowViewModel> logger, Messenger messenger)
+    public MainWindowViewModel(IOptionsMonitor<ConfigurationFileFormat> options, IOptionsMonitor<InputOptions> inputOptions, IServiceProvider applicationServices, ILogger<MainWindowViewModel> logger, Messenger messenger)
     {
         Options = options;
+        InputOptions = inputOptions;
         ApplicationServices = applicationServices;
         this.logger = logger;
         this.messenger = messenger;
@@ -98,6 +101,7 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
         if (!IsDesignMode)
         {
             _onOptionsChangedSubscription = options.OnChange(OnOptionsChanged);
+            _onInputOptionsChangedSubscription = inputOptions.OnChange(OnInputOptionsChanged);
 
             LoadConfigurableHotKeys(options.CurrentValue);
             LoadConfiguration(options.CurrentValue);
@@ -125,10 +129,24 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
     {
         if (disposing)
         {
+            _onInputOptionsChangedSubscription?.Dispose();
             _onOptionsChangedSubscription?.Dispose();
             _searchTimer?.Dispose();
             _rendererWaitEvent.Dispose();
         }
+    }
+
+    private void OnInputOptionsChanged(InputOptions config)
+    {
+        if (AppHost == null)
+        {
+            return;
+        }
+
+        logger.LogInformation("Detected input configuration changed, reloading game configuration...");
+
+        AppHost.NpadManager.ReloadConfiguration([.. config.KeyboardBindings, .. config.ControllerBindings],
+            Options.CurrentValue.EnableKeyboard, Options.CurrentValue.EnableMouse);
     }
 
     private void OnOptionsChanged(ConfigurationFileFormat config)

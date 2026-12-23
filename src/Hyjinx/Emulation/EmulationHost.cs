@@ -430,7 +430,7 @@ internal class EmulationHost
         DisplaySleep.Prevent();
 
         NpadManager.Initialize(Device,
-            [.. _viewModel.Options.CurrentValue.InputOptions.KeyboardBindings, .. _viewModel.Options.CurrentValue.InputOptions.ControllerBindings],
+            [.. _viewModel.InputOptions.CurrentValue.KeyboardBindings, .. _viewModel.InputOptions.CurrentValue.ControllerBindings],
             _viewModel.Options.CurrentValue.EnableKeyboard,
             _viewModel.Options.CurrentValue.EnableMouse);
 
