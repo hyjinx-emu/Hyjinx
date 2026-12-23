@@ -46,6 +46,7 @@ internal class ConfigurationModule : IModule
         services.AddOptions<ShownFileTypes>().Bind(config.GetSection(nameof(ConfigurationFileFormat.ShownFileTypes)));
         services.AddOptions<WindowStartup>().Bind(config.GetSection(nameof(ConfigurationFileFormat.WindowStartup)));
         services.AddOptions<KeyboardHotkeys>().Bind(config.GetSection(nameof(ConfigurationFileFormat.Hotkeys)));
+        services.AddOptions<InputOptions>().Bind(config.GetSection(nameof(ProfileFileFormat.InputOptions)));
 
         services.AddTransient<ISupportInitialization, LegacyConfigurationStateInitializer>();
     }
