@@ -19,9 +19,6 @@ public partial class SettingsWindow : StyleableWindow
         ViewModel = new SettingsViewModel(virtualFileSystem, contentManager);
         DataContext = ViewModel;
 
-        ViewModel.CloseWindow += Close;
-        ViewModel.SaveSettingsEvent += SaveSettings;
-
         InitializeComponent();
         Load();
     }
@@ -33,11 +30,6 @@ public partial class SettingsWindow : StyleableWindow
 
         InitializeComponent();
         Load();
-    }
-
-    public void SaveSettings()
-    {
-        InputPage.InputView?.SaveCurrentProfile();
     }
 
     private void Load()
@@ -93,5 +85,18 @@ public partial class SettingsWindow : StyleableWindow
         HotkeysPage.Dispose();
         InputPage.Dispose();
         base.OnClosing(e);
+    }
+
+    private void OkButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        InputPage.InputView?.SaveCurrentProfile();
+        ViewModel.SaveChanges();
+
+        Close();
+    }
+
+    private void CancelButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        Close();
     }
 }

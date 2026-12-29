@@ -50,9 +50,6 @@ public partial class SettingsViewModel : BaseModel
     private int _scalingFilter;
     private int _scalingFilterLevel;
 
-    public event Action CloseWindow;
-    public event Action SaveSettingsEvent;
-
     public int ResolutionScale
     {
         get => _resolutionScale;
@@ -528,7 +525,7 @@ public partial class SettingsViewModel : BaseModel
         MultiplayerModeIndex = (int)CurrentConfig.MultiplayerMode;
     }
 
-    private void ApplySettings()
+    public void SaveChanges()
     {
         // User Interface
         CurrentConfig.EnableDiscordIntegration = EnableDiscordIntegration;
@@ -621,19 +618,5 @@ public partial class SettingsViewModel : BaseModel
 
         CurrentConfig.Save(CurrentConfigFilePath);
         DirectoryChanged = false;
-    }
-
-    public void OkButton()
-    {
-        SaveSettingsEvent?.Invoke();
-
-        ApplySettings();
-
-        CloseWindow?.Invoke();
-    }
-
-    public void CancelButton()
-    {
-        CloseWindow?.Invoke();
     }
 }

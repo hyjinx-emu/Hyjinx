@@ -117,11 +117,11 @@
                 HotKey="Enter"
                 Classes="accent"
                 Content="{locale:Locale SettingsButtonOk}"
-                Command="{Binding OkButton}" />
+                Click="OkButton_Click" />
             <Button
                 HotKey="Escape"
                 Content="{locale:Locale SettingsButtonCancel}"
-                Command="{Binding CancelButton}" />
+                Click="CancelButton_Click" />
         </ReversibleStackPanel>
     </Grid>
 </window:StyleableWindow>
