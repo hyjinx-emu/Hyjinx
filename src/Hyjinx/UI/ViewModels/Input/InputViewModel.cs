@@ -482,6 +482,7 @@ public partial class InputViewModel : BaseModel, IDisposable
             if (keyboardConfig == null)
             {
                 keyboardConfig = StandardKeyboardInputConfig.CreateDefault();
+                keyboardConfig.PlayerIndex = player.Id;
             }
             else
             {
@@ -494,6 +495,7 @@ public partial class InputViewModel : BaseModel, IDisposable
             if (controllerConfig == null)
             {
                 controllerConfig = StandardControllerInputConfig.CreateDefault();
+                controllerConfig.PlayerIndex = player.Id;
             }
             else
             {
@@ -565,8 +567,27 @@ public partial class InputViewModel : BaseModel, IDisposable
         var profileFileName = AppDataManager.GetProfileConfigPath(profileName!);
         ProfileFileFormat profile = new();
 
-        profile.InputOptions.ControllerBindings = Players.Where(o => o.IsController).Select(o => o.ControllerConfig.Config.GetConfig()).ToList();
-        profile.InputOptions.KeyboardBindings = Players.Where(o => o.IsKeyboard).Select(o => o.KeyboardConfig.Config.GetConfig()).ToList();
+        profile.InputOptions.ControllerBindings = Players.Where(o => o.IsController).Select(o =>
+        {
+            var result = o.ControllerConfig.Config.GetConfig();
+
+            result.PlayerIndex = o.Player.Id;
+            result.Id = o.Device!.Id;
+            result.ControllerType = o.Controller!.Type;
+
+            return result;
+        }).ToList();
+
+        profile.InputOptions.KeyboardBindings = Players.Where(o => o.IsKeyboard).Select(o =>
+        {
+            var result = o.KeyboardConfig.Config.GetConfig();
+
+            result.PlayerIndex = o.Player.Id;
+            result.Id = o.Device!.Id;
+            result.ControllerType = o.Controller!.Type;
+
+            return result;
+        }).ToList();
 
         profile.Save(profileFileName);
 
