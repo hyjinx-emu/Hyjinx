@@ -8,7 +8,7 @@ public partial class KeyboardInputViewModel : BaseModel
 {
     [ObservableProperty]
     public partial KeyboardInputConfig Config { get; set; }
-    
+
     private bool _isLeft;
 
     public bool IsLeft

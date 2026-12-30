@@ -76,7 +76,7 @@ public partial class InputViewModel : BaseModel, IDisposable
     public AvaloniaList<PlayerInputViewModel> Players { get; } = new();
 
     private PlayerInputViewModel? _selectedPlayer;
-    
+
     public PlayerInputViewModel? SelectedPlayer
     {
         get => _selectedPlayer;
