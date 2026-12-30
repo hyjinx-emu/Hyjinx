@@ -131,6 +131,18 @@ public partial class SettingsViewModel : BaseModel
     [ObservableProperty]
     public partial bool EnableMouse { get; set; }
 
+    private string? _profileName;
+    public string? ProfileName
+    {
+        get => _profileName;
+        set
+        {
+            OnPropertyChanging();
+            _profileName = value;
+            OnPropertyChanged();
+        }
+    }
+
     [ObservableProperty]
     public partial bool EnableVsync { get; set; }
 
@@ -459,6 +471,7 @@ public partial class SettingsViewModel : BaseModel
         EnableDockedMode = CurrentConfig.DockedMode;
         EnableKeyboard = CurrentConfig.EnableKeyboard;
         EnableMouse = CurrentConfig.EnableMouse;
+        ProfileName = CurrentConfig.ProfileName;
 
         // Keyboard Hotkeys
         KeyboardHotkey = new HotkeyConfig(CurrentConfig.Hotkeys);
@@ -551,6 +564,7 @@ public partial class SettingsViewModel : BaseModel
         CurrentConfig.DockedMode = EnableDockedMode;
         CurrentConfig.EnableKeyboard = EnableKeyboard;
         CurrentConfig.EnableMouse = EnableMouse;
+        CurrentConfig.ProfileName = ProfileName;
 
         // Keyboard Hotkeys
         CurrentConfig.Hotkeys = KeyboardHotkey.GetConfig();

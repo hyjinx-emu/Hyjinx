@@ -237,7 +237,7 @@ public partial class InputViewModel : BaseModel, IDisposable
             _mainWindow.ViewModel.AppHost?.NpadManager.BlockInputUpdates();
 
             LoadDevices();
-            LoadDefaultProfile();
+            LoadProfiles();
         }
     }
 
@@ -414,12 +414,17 @@ public partial class InputViewModel : BaseModel, IDisposable
         }
     }
 
-    private void LoadDefaultProfile()
+    /// <summary>
+    /// Loads the default profile.
+    /// </summary>
+    public void LoadDefaultProfile()
     {
-        LoadProfiles();
         ProfileName = ProfilesList.FirstOrDefault();
     }
 
+    /// <summary>
+    /// Loads the currently configured profile.
+    /// </summary>
     public async void LoadProfile()
     {
         if (string.IsNullOrEmpty(ProfileName))

@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Data;
 using FluentAvalonia.UI.Controls;
 using Hyjinx.Ava.Localization;
 using Hyjinx.Ava.UI.ViewModels;
@@ -51,7 +52,7 @@ public partial class SettingsWindow : StyleableWindow
             content = tag switch
             {
                 "UiPage" => new SettingsUiView { ViewModel = ViewModel },
-                InputPageTag => new SettingsInputView(),
+                InputPageTag => CreateSettingsInputView(),
                 "HotkeysPage" => new SettingsHotkeysView(),
                 "SystemPage" => new SettingsSystemView { ViewModel = ViewModel },
                 "CpuPage" => new SettingsCPUView(),
@@ -66,6 +67,26 @@ public partial class SettingsWindow : StyleableWindow
         }
 
         NavPanel.Content = content;
+    }
+
+    private SettingsInputView CreateSettingsInputView()
+    {
+        SettingsInputView view = new();
+
+        view.Bind(SettingsInputView.ProfileNameProperty,
+            new Binding
+            {
+                Path = nameof(ViewModel.ProfileName),
+                Source = ViewModel,
+                Mode = BindingMode.TwoWay,
+            });
+
+        if (string.IsNullOrEmpty(view.ProfileName))
+        {
+            view.LoadDefaultProfile();
+        }
+
+        return view;
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)
