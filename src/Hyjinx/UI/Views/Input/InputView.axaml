@@ -63,23 +63,9 @@
                         Name="PlayerIndexBox"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
-                        SelectionChanged="PlayerIndexBox_OnSelectionChanged"
-                        DisplayMemberBinding="{Binding Name}"
-                        SelectedValueBinding="{Binding Id}"
-                        SelectedValue="{Binding PlayerId}">
-                        <ComboBox.ItemsSource>
-                          <c:AvaloniaList x:TypeArguments="models:PlayerModel">
-                            <models:PlayerModel Id="Player1" Name="{locale:Locale ControllerSettingsPlayer1}" />
-                            <models:PlayerModel Id="Player2" Name="{locale:Locale ControllerSettingsPlayer2}" />
-                            <models:PlayerModel Id="Player3" Name="{locale:Locale ControllerSettingsPlayer3}" />
-                            <models:PlayerModel Id="Player4" Name="{locale:Locale ControllerSettingsPlayer4}" />
-                            <models:PlayerModel Id="Player5" Name="{locale:Locale ControllerSettingsPlayer5}" />
-                            <models:PlayerModel Id="Player6" Name="{locale:Locale ControllerSettingsPlayer6}" />
-                            <models:PlayerModel Id="Player7" Name="{locale:Locale ControllerSettingsPlayer7}" />
-                            <models:PlayerModel Id="Player8" Name="{locale:Locale ControllerSettingsPlayer8}" />
-                            <models:PlayerModel Id="Handheld" Name="{locale:Locale ControllerSettingsHandheld}" />
-                          </c:AvaloniaList>
-                        </ComboBox.ItemsSource>
+                        ItemsSource="{Binding Players}"
+                        DisplayMemberBinding="{Binding Player.Name}"
+                        SelectedValue="{Binding SelectedPlayer}">
                     </ComboBox>
                 </Grid>
                 <!-- Profile Selection -->
@@ -107,9 +93,9 @@
                         Name="ProfileBox"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
-                        SelectedIndex="0"
+                        SelectedItem="{Binding ProfileName, Mode=TwoWay}"
                         ItemsSource="{Binding ProfilesList}"
-                        Text="{Binding ProfileName, Mode=TwoWay}" />
+                        TextSubmitted="ProfileBox_TextSubmitted" />
                     <Button
                         Grid.Column="2"
                         MinWidth="0"
@@ -127,6 +113,7 @@
                             MinWidth="0"
                             Margin="5,0,0,0"
                             VerticalAlignment="Center"
+                            IsEnabled="{Binding CanSaveProfile}"
                             ToolTip.Tip="{locale:Locale ControllerSettingsSaveProfileToolTip}"
                             Command="{Binding SaveProfile}">
                         <ui:SymbolIcon
@@ -139,6 +126,7 @@
                             MinWidth="0"
                             Margin="5,0,0,0"
                             VerticalAlignment="Center"
+                            IsEnabled="{Binding CanRemoveProfile}"
                             ToolTip.Tip="{locale:Locale ControllerSettingsRemoveProfileToolTip}"
                             Command="{Binding RemoveProfile}">
                         <ui:SymbolIcon
@@ -217,7 +205,7 @@
                 </Grid>
             </Grid>
         </StackPanel>
-        <ContentControl Content="{Binding ConfigViewModel}" IsVisible="{Binding ShowSettings}">
+        <ContentControl Content="{Binding SelectedPlayer.ConfigViewModel}" IsVisible="{Binding ShowSettings}">
             <ContentControl.DataTemplates>
                 <DataTemplate DataType="viewModels:ControllerInputViewModel">
                     <views:ControllerInputView />

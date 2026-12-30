@@ -1,25 +1,26 @@
-using Avalonia;
+using Hyjinx.Ava.UI.ViewModels;
 using Hyjinx.Common.Configuration.Hid;
 
 namespace Hyjinx.Ava.UI.Models;
 
-public class PlayerModel : AvaloniaObject
+/// <summary>
+/// Describes a player.
+/// </summary>
+public class PlayerModel : BaseModel
 {
-    public static readonly StyledProperty<PlayerIndex> IdProperty =
-        AvaloniaProperty.Register<PlayerModel, PlayerIndex>(nameof(Id));
-
-    public PlayerIndex Id
+    public PlayerModel(PlayerIndex id, string name)
     {
-        get => GetValue(IdProperty);
-        set => SetValue(IdProperty, value);
+        Id = id;
+        Name = name;
     }
 
-    public static readonly StyledProperty<string> NameProperty =
-        AvaloniaProperty.Register<PlayerModel, string>(nameof(Name));
+    /// <summary>
+    /// The player id.
+    /// </summary>
+    public PlayerIndex Id { get; }
 
-    public string Name
-    {
-        get => GetValue(NameProperty);
-        set => SetValue(NameProperty, value);
-    }
+    /// <summary>
+    /// The descriptive name of the player.
+    /// </summary>
+    public string Name { get; }
 }

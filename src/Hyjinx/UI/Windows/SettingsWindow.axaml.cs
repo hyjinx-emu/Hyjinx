@@ -89,9 +89,7 @@ public partial class SettingsWindow : StyleableWindow
 
     private void OkButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        InputPage.InputView?.SaveCurrentProfile();
         ViewModel.SaveChanges();
-
         Close();
     }
 

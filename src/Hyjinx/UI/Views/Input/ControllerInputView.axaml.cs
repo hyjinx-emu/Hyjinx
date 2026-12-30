@@ -182,7 +182,7 @@ public partial class ControllerInputView : UserControl
 
         assigner = new GamepadButtonAssigner(
             controllerInputViewModel.ParentModel.SelectedGamepad,
-            (controllerInputViewModel.ParentModel.Config as StandardControllerInputConfig).TriggerThreshold,
+            controllerInputViewModel.ParentModel.SelectedPlayer!.ControllerConfig.Config.GetConfig().TriggerThreshold,
             forStick);
 
         return assigner;
