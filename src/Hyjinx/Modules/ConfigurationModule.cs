@@ -47,48 +47,6 @@ internal class ConfigurationModule : IModule
         services.AddOptions<WindowStartup>().Bind(config.GetSection(nameof(ConfigurationFileFormat.WindowStartup)));
         services.AddOptions<KeyboardHotkeys>().Bind(config.GetSection(nameof(ConfigurationFileFormat.Hotkeys)));
         services.AddOptions<InputOptions>().Bind(config.GetSection(nameof(ProfileFileFormat.InputOptions)));
-
-        services.AddTransient<ISupportInitialization, LegacyConfigurationStateInitializer>();
-    }
-
-    /// <summary>
-    /// A mechanism to initialize the legacy configuration state object.
-    /// </summary>
-    /// <param name="opts">The configuration file options.</param>
-    internal class LegacyConfigurationStateInitializer(IOptionsMonitor<ConfigurationFileFormat> opts) : ISupportInitialization, IDisposable
-    {
-        private IDisposable? onOptionsChangedSubscription;
-
-        ~LegacyConfigurationStateInitializer()
-        {
-            Dispose(false);
-        }
-
-        public void Dispose()
-        {
-            Dispose(true);
-            GC.SuppressFinalize(this);
-        }
-
-        protected virtual void Dispose(bool disposing)
-        {
-            if (disposing)
-            {
-                onOptionsChangedSubscription?.Dispose();
-            }
-        }
-
-        public void Initialize()
-        {
-            ConfigurationState.Instance.Initialize(opts);
-
-            onOptionsChangedSubscription = opts.OnChange(OnOptionsChanged);
-        }
-
-        private void OnOptionsChanged(ConfigurationFileFormat _)
-        {
-            ConfigurationState.Instance.Reload();
-        }
     }
 
     /// <summary>
