@@ -1,89 +1,83 @@
 using Avalonia.Controls;
-using FluentAvalonia.Core;
 using FluentAvalonia.UI.Controls;
 using Hyjinx.Ava.Localization;
 using Hyjinx.Ava.UI.ViewModels;
+using Hyjinx.Ava.UI.Views.Settings;
 using Hyjinx.HLE.FileSystem;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Hyjinx.Ava.UI.Windows;
 
 public partial class SettingsWindow : StyleableWindow
 {
+    private const string InputPageTag = "InputPage";
+
+    private readonly Dictionary<string, UserControl> _navigationCache = new();
+
     internal SettingsViewModel ViewModel { get; set; }
 
     public SettingsWindow(VirtualFileSystem virtualFileSystem, ContentManager contentManager)
     {
         Title = $"Hyjinx - {LocaleManager.Instance[LocaleKeys.Settings]}";
-
-        ViewModel = new SettingsViewModel(virtualFileSystem, contentManager);
-        DataContext = ViewModel;
+        DataContext = ViewModel = new SettingsViewModel(virtualFileSystem, contentManager);
 
         InitializeComponent();
-        Load();
     }
 
     public SettingsWindow()
     {
-        ViewModel = new SettingsViewModel();
-        DataContext = ViewModel;
+        DataContext = ViewModel = new SettingsViewModel();
 
         InitializeComponent();
-        Load();
     }
 
-    private void Load()
+    public void NavigateToInputPage()
     {
-        Pages.Children.Clear();
-        NavPanel.SelectionChanged += NavPanelOnSelectionChanged;
-        NavPanel.SelectedItem = NavPanel.MenuItems.ElementAt(0);
+        NavPanel.SelectedItem = NavPanel.MenuItems.OfType<NavigationViewItem>().SingleOrDefault(o => o.Tag is string tag && tag == InputPageTag);
     }
 
-    private void NavPanelOnSelectionChanged(object sender, NavigationViewSelectionChangedEventArgs e)
+    private void NavPanel_SelectionChanged(object sender, NavigationViewSelectionChangedEventArgs e)
     {
-        if (e.SelectedItem is NavigationViewItem navItem && navItem.Tag is not null)
+        if (!(e.SelectedItem is NavigationViewItem navItem) || navItem.Tag is null)
         {
-            switch (navItem.Tag.ToString())
-            {
-                case "UiPage":
-                    UiPage.ViewModel = ViewModel;
-                    NavPanel.Content = UiPage;
-                    break;
-                case "InputPage":
-                    NavPanel.Content = InputPage;
-                    break;
-                case "HotkeysPage":
-                    NavPanel.Content = HotkeysPage;
-                    break;
-                case "SystemPage":
-                    SystemPage.ViewModel = ViewModel;
-                    NavPanel.Content = SystemPage;
-                    break;
-                case "CpuPage":
-                    NavPanel.Content = CpuPage;
-                    break;
-                case "GraphicsPage":
-                    NavPanel.Content = GraphicsPage;
-                    break;
-                case "AudioPage":
-                    NavPanel.Content = AudioPage;
-                    break;
-                case "NetworkPage":
-                    NavPanel.Content = NetworkPage;
-                    break;
-                case "LoggingPage":
-                    NavPanel.Content = LoggingPage;
-                    break;
-                default:
-                    throw new NotImplementedException();
-            }
+            return;
         }
+
+        var tag = navItem.Tag.ToString()!;
+        if (!_navigationCache.TryGetValue(tag, out var content))
+        {
+            content = tag switch
+            {
+                "UiPage" => new SettingsUiView { ViewModel = ViewModel },
+                InputPageTag => new SettingsInputView(),
+                "HotkeysPage" => new SettingsHotkeysView(),
+                "SystemPage" => new SettingsSystemView { ViewModel = ViewModel },
+                "CpuPage" => new SettingsCPUView(),
+                "GraphicsPage" => new SettingsGraphicsView(),
+                "AudioPage" => new SettingsAudioView(),
+                "NetworkPage" => new SettingsNetworkView(),
+                "LoggingPage" => new SettingsLoggingView(),
+                _ => throw new NotImplementedException($"The tag '{tag}' has not been implemented.")
+            };
+
+            _navigationCache.Add(tag, content);
+        }
+
+        NavPanel.Content = content;
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        HotkeysPage.Dispose();
-        InputPage.Dispose();
+        foreach (var view in _navigationCache.Values)
+        {
+            if (view is IDisposable disposable)
+            {
+                disposable.Dispose();
+            }
+        }
+
         base.OnClosing(e);
     }
 

@@ -16,15 +16,20 @@ namespace Hyjinx.Ava.UI.Applet;
 
 internal partial class ControllerAppletDialog : UserControl
 {
-    private const string ProControllerResource = "Hyjinx/Assets/Icons/Controller_ProCon.svg";
-    private const string JoyConPairResource = "Hyjinx/Assets/Icons/Controller_JoyConPair.svg";
-    private const string JoyConLeftResource = "Hyjinx/Assets/Icons/Controller_JoyConLeft.svg";
-    private const string JoyConRightResource = "Hyjinx/Assets/Icons/Controller_JoyConRight.svg";
+    private const string ProControllerResource = "Hyjinx/Ava.Assets.Icons.Controller_ProCon.svg";
+    private const string JoyConPairResource = "Hyjinx/Ava.Assets.Icons.Controller_JoyConPair.svg";
+    private const string JoyConLeftResource = "Hyjinx/Ava.Assets.Icons.Controller_JoyConLeft.svg";
+    private const string JoyConRightResource = "Hyjinx/Ava.Assets.Icons.Controller_JoyConRight.svg";
 
     public static SvgImage ProControllerImage => GetResource(ProControllerResource);
     public static SvgImage JoyconPairImage => GetResource(JoyConPairResource);
     public static SvgImage JoyconLeftImage => GetResource(JoyConLeftResource);
     public static SvgImage JoyconRightImage => GetResource(JoyConRightResource);
+
+    private static SvgImage GetResource(string path) => new SvgImage
+    {
+        Source = SvgSource.LoadFromStream(EmbeddedResources.GetStream(path))
+    };
 
     public string PlayerCount { get; set; } = "";
     public bool SupportsProController { get; set; }
@@ -97,33 +102,24 @@ internal partial class ControllerAppletDialog : UserControl
         return result;
     }
 
-    private static SvgImage GetResource(string path)
-    {
-        SvgImage image = new();
-
-        if (!string.IsNullOrWhiteSpace(path))
-        {
-            SvgSource source = SvgSource.LoadFromStream(EmbeddedResources.GetStream(path));
-
-            image.Source = source;
-        }
-
-        return image;
-    }
-
     public void OpenSettingsWindow()
     {
         if (_mainWindow.SettingsWindow == null)
         {
             Dispatcher.UIThread.InvokeAsync(async () =>
             {
-                _mainWindow.SettingsWindow = new SettingsWindow(_mainWindow.VirtualFileSystem, _mainWindow.ContentManager);
-                _mainWindow.SettingsWindow.NavPanel.Content = _mainWindow.SettingsWindow.InputPage;
-                _mainWindow.SettingsWindow.NavPanel.SelectedItem = _mainWindow.SettingsWindow.NavPanel.MenuItems.ElementAt(1);
+                var window = new SettingsWindow(_mainWindow.VirtualFileSystem, _mainWindow.ContentManager);
+                window.NavigateToInputPage();
 
-                await ContentDialogHelper.ShowWindowAsync(_mainWindow.SettingsWindow, _mainWindow);
-                _mainWindow.SettingsWindow = null;
-                this.Close();
+                try
+                {
+                    _mainWindow.SettingsWindow = window;
+                    await ContentDialogHelper.ShowWindowAsync(_mainWindow.SettingsWindow, _mainWindow);
+                }
+                finally
+                {
+                    _mainWindow.SettingsWindow = null;
+                }
             });
         }
     }

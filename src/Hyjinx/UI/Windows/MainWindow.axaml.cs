@@ -60,7 +60,7 @@ internal partial class MainWindow : StyleableWindow
 
     public MainWindowViewModel ViewModel { get; private set; }
 
-    public SettingsWindow SettingsWindow { get; set; }
+    public SettingsWindow? SettingsWindow { get; set; }
 
     public ApplicationLibrary ApplicationLibrary { get; set; }
 
