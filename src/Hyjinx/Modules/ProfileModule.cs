@@ -67,7 +67,7 @@ internal class ProfileModule : IModule
             }
             else if (!string.Equals(profileName, activeProfile, StringComparison.CurrentCulture))
             {
-                LoadCustomProfile(profileName);
+                LoadSpecificProfile(profileName);
             }
         }
 
@@ -107,7 +107,7 @@ internal class ProfileModule : IModule
             layout.Save(fileName);
         }
 
-        private void LoadCustomProfile(string profileName)
+        private void LoadSpecificProfile(string profileName)
         {
             try
             {
