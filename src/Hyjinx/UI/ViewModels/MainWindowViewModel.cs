@@ -407,7 +407,7 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
 
             if (IsGameRunning)
             {
-                AppHost.Device.SetVolume(_volume);
+                AppHost?.ChangeVolume(_volume);
             }
 
             OnPropertyChanged(nameof(VolumeStatusText));

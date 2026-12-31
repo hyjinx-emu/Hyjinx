@@ -478,14 +478,9 @@ internal class EmulationHost
         Device?.System.ChangeDockedModeState(!Device.System.State.DockedMode);
     }
 
-    private void UpdateAudioVolumeState(object sender, ReactiveEventArgs<float> e)
+    public void ChangeVolume(float value)
     {
-        Device?.SetVolume(e.NewValue);
-
-        Dispatcher.UIThread.Post(() =>
-        {
-            _viewModel.Volume = e.NewValue;
-        });
+        Device?.SetVolume(value);
     }
 
     public void ChangeEnableInternetAccess(bool value)
