@@ -1,4 +1,3 @@
-using Hyjinx.Input;
 using Hyjinx.SDL2.Common;
 using System;
 
@@ -9,6 +8,11 @@ public class SDL2KeyboardDriver : IGamepadDriver
     public SDL2KeyboardDriver()
     {
         SDL2Driver.Instance.Initialize();
+    }
+
+    ~SDL2KeyboardDriver()
+    {
+        Dispose(false);
     }
 
     public string DriverName => "SDL2";
@@ -29,18 +33,18 @@ public class SDL2KeyboardDriver : IGamepadDriver
         remove { }
     }
 
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
     protected virtual void Dispose(bool disposing)
     {
         if (disposing)
         {
             SDL2Driver.Instance.Dispose();
         }
-    }
-
-    public void Dispose()
-    {
-        GC.SuppressFinalize(this);
-        Dispose(true);
     }
 
     public IGamepad GetGamepad(string id)
