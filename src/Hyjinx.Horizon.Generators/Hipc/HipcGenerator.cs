@@ -7,7 +7,7 @@ using System.Linq;
 namespace Hyjinx.Horizon.Generators.Hipc;
 
 [Generator]
-class HipcGenerator : ISourceGenerator
+sealed class HipcGenerator : IIncrementalGenerator
 {
     private const string ArgVariablePrefix = "arg";
     private const string ResultVariableName = "result";
@@ -57,13 +57,11 @@ class HipcGenerator : ISourceGenerator
         }
     }
 
-    public void Execute(GeneratorExecutionContext context)
+    private static void Execute(SourceProductionContext context, Compilation compilation, System.Collections.Immutable.ImmutableArray<CommandInterface> commandInterfaces)
     {
-        HipcSyntaxReceiver syntaxReceiver = (HipcSyntaxReceiver)context.SyntaxReceiver;
-
-        foreach (var commandInterface in syntaxReceiver.CommandInterfaces)
+        foreach (var commandInterface in commandInterfaces)
         {
-            if (!NeedsIServiceObjectImplementation(context.Compilation, commandInterface.ClassDeclarationSyntax))
+            if (!NeedsIServiceObjectImplementation(compilation, commandInterface.ClassDeclarationSyntax))
             {
                 continue;
             }
@@ -84,13 +82,13 @@ class HipcGenerator : ISourceGenerator
             generator.AppendLine($"namespace {GetNamespaceName(commandInterface.ClassDeclarationSyntax)};");
             generator.EnterScope($"partial class {className}");
 
-            GenerateMethodTable(generator, context.Compilation, commandInterface);
+            GenerateMethodTable(generator, compilation, commandInterface);
 
             foreach (var method in commandInterface.CommandImplementations)
             {
                 generator.AppendLine();
 
-                GenerateMethod(generator, context.Compilation, method);
+                GenerateMethod(generator, compilation, method);
             }
 
             generator.LeaveScope();
@@ -789,8 +787,31 @@ class HipcGenerator : ISourceGenerator
         return serviceObjectInterface != null && type.FindImplementationForInterfaceMember(interfaceMember) == null;
     }
 
-    public void Initialize(GeneratorInitializationContext context)
+    public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        context.RegisterForSyntaxNotifications(() => new HipcSyntaxReceiver());
+        var commandInterfaces = context.SyntaxProvider.CreateSyntaxProvider(
+            static (node, _) => node is ClassDeclarationSyntax classDeclaration &&
+                classDeclaration.Modifiers.Any(SyntaxKind.PartialKeyword) &&
+                classDeclaration.BaseList != null,
+            static (syntaxContext, _) =>
+            {
+                var classDeclaration = (ClassDeclarationSyntax)syntaxContext.Node;
+                var commandInterface = new CommandInterface(classDeclaration);
+
+                foreach (var memberDeclaration in classDeclaration.Members)
+                {
+                    if (memberDeclaration is MethodDeclarationSyntax methodDeclaration &&
+                        methodDeclaration.AttributeLists.Any(attributeList => attributeList.Attributes.Any(attribute =>
+                            attribute.Name.ToString().Contains(CommandAttributeName.Replace("Attribute", string.Empty)))))
+                    {
+                        commandInterface.CommandImplementations.Add(methodDeclaration);
+                    }
+                }
+
+                return commandInterface;
+            });
+
+        context.RegisterSourceOutput(context.CompilationProvider.Combine(commandInterfaces.Collect()),
+            static (productionContext, pair) => Execute(productionContext, pair.Left, pair.Right));
     }
 }
