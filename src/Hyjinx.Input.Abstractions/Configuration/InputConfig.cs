@@ -1,17 +1,7 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
-
 namespace Hyjinx.Common.Configuration.Hid;
 
-public abstract class InputConfig : INotifyPropertyChanged
+public abstract class InputConfig
 {
-    /// <summary>
-    /// The current version of the input file format
-    /// </summary>
-    public const int CurrentVersion = 1;
-
-    public int Version { get; set; }
-
     public InputBackendType Backend { get; set; }
 
     /// <summary>
@@ -28,11 +18,4 @@ public abstract class InputConfig : INotifyPropertyChanged
     ///  Player's Index for the controller
     /// </summary>
     public PlayerIndex PlayerIndex { get; set; }
-
-    public event PropertyChangedEventHandler PropertyChanged;
-
-    protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
 }

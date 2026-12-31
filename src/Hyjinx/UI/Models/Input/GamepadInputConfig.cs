@@ -540,7 +540,6 @@ public class GamepadInputConfig : BaseModel
                 WeakRumble = WeakRumble,
                 StrongRumble = StrongRumble,
             },
-            Version = InputConfig.CurrentVersion,
             DeadzoneLeft = DeadzoneLeft,
             DeadzoneRight = DeadzoneRight,
             RangeLeft = RangeLeft,
