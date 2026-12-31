@@ -32,12 +32,15 @@ updates:
       Microsoft.Extensions:
         patterns:
           - "Microsoft.Extensions*"
-      Silk.NET:
-        patterns:
-          - "Silk.NET*"
       OpenTK:
         patterns:
           - "OpenTK*"
       NUnit:
         patterns:
           - "NUnit*"
+      Silk.NET:
+        patterns:
+          - "Silk.NET*"
+      SkiaSharp:
+        patterns:
+          - "SkiaSharp*"
