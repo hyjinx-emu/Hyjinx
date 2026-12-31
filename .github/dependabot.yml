@@ -26,9 +26,9 @@ updates:
       Avalonia:
         patterns:
           - "*Avalonia*"
-      Microsoft:
+      Microsoft.Extensions:
         patterns:
-          - "Microsoft*"
+          - "Microsoft.Extensions*"
       Silk.NET:
         patterns:
           - "Silk.NET*"
