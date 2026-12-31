@@ -758,16 +758,24 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
 
                 await Task.Run(async () =>
                 {
-                    Dispatcher.UIThread.InvokeAsync(delegate
+                    await Dispatcher.UIThread.InvokeAsync(delegate
                     {
-                        waitingDialog.Show();
+                        var parentWindow = ContentDialogHelper.GetMainWindow();
+                        if (parentWindow != null)
+                        {
+                            waitingDialog.Show(parentWindow);
+                        }
+                        else
+                        {
+                            waitingDialog.Show();
+                        }
                     });
 
                     try
                     {
                         await ContentManager.InstallFirmwareAsync(filename, cancellationToken);
 
-                        Dispatcher.UIThread.InvokeAsync(async delegate
+                        await Dispatcher.UIThread.InvokeAsync(async delegate
                         {
                             waitingDialog.Close();
 
@@ -795,7 +803,7 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
                     }
                     catch (Exception ex)
                     {
-                        Dispatcher.UIThread.InvokeAsync(async () =>
+                        await Dispatcher.UIThread.InvokeAsync(async () =>
                         {
                             waitingDialog.Close();
 

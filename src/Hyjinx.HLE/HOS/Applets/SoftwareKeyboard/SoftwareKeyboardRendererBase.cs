@@ -5,7 +5,6 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
-using System.Runtime.InteropServices;
 
 namespace Hyjinx.HLE.HOS.Applets.SoftwareKeyboard;
 
@@ -174,7 +173,7 @@ internal class SoftwareKeyboardRendererBase
 
         if (newHeight != 0 && newWidth != 0)
         {
-            var resized = bitmap.Resize(new SKImageInfo(newWidth, newHeight), SKFilterQuality.High);
+            var resized = bitmap.Resize(new SKImageInfo(newWidth, newHeight), SKSamplingOptions.Default);
             if (resized != null)
             {
                 bitmap.Dispose();
@@ -211,14 +210,14 @@ internal class SoftwareKeyboardRendererBase
             return;
         }
 
-        using var paint = new SKPaint(_messageFont)
+        using var paint = new SKPaint
         {
             Color = _textNormalColor,
             IsAntialias = true
         };
 
         var canvas = _surface.Canvas;
-        var messageRectangle = MeasureString(MessageText, paint);
+        var messageRectangle = MeasureString(MessageText, _messageFont);
         float messagePositionX = (_panelRectangle.Width - messageRectangle.Width) / 2 - messageRectangle.Left;
         float messagePositionY = _messagePositionY - messageRectangle.Top;
         var messagePosition = new SKPoint(messagePositionX, messagePositionY);
@@ -226,7 +225,8 @@ internal class SoftwareKeyboardRendererBase
 
         canvas.DrawRect(messageBoundRectangle, _panelBrush);
 
-        canvas.DrawText(MessageText, messagePosition.X, messagePosition.Y + _messageFont.Metrics.XHeight + _messageFont.Metrics.Descent, paint);
+        using var text = SKTextBlob.Create(MessageText, _messageFont);
+        canvas.DrawText(text, messagePosition.X, messagePosition.Y + _messageFont.Metrics.XHeight + _messageFont.Metrics.Descent, paint);
 
         if (!state.TypingEnabled)
         {
@@ -290,33 +290,22 @@ internal class SoftwareKeyboardRendererBase
         _messagePositionY = panelPositionY + 60;
     }
 
-    private static SKRect MeasureString(string text, SKPaint paint)
+    private static SKRect MeasureString(string text, SKFont font)
     {
-        SKRect bounds = SKRect.Empty;
-
-        if (text == "")
-        {
-            paint.MeasureText(" ", ref bounds);
-        }
-        else
-        {
-            paint.MeasureText(text, ref bounds);
-        }
-
-        return bounds;
+        return MeasureString(text.AsSpan(), font);
     }
 
-    private static SKRect MeasureString(ReadOnlySpan<char> text, SKPaint paint)
+    private static SKRect MeasureString(ReadOnlySpan<char> text, SKFont font)
     {
-        SKRect bounds = SKRect.Empty;
+        SKRect bounds;
 
         if (text == "")
         {
-            paint.MeasureText(" ", ref bounds);
+            font.MeasureText(" ", out bounds);
         }
         else
         {
-            paint.MeasureText(text, ref bounds);
+            font.MeasureText(text, out bounds);
         }
 
         return bounds;
@@ -324,12 +313,12 @@ internal class SoftwareKeyboardRendererBase
 
     private void DrawTextBox(SKCanvas canvas, SoftwareKeyboardUIState state)
     {
-        using var textPaint = new SKPaint(_labelsTextFont)
+        using var textPaint = new SKPaint
         {
             IsAntialias = true,
             Color = _textNormalColor
         };
-        var inputTextRectangle = MeasureString(state.InputText, textPaint);
+        var inputTextRectangle = MeasureString(state.InputText, _inputTextFont);
 
         float boxWidth = (int)(Math.Max(300, inputTextRectangle.Width + inputTextRectangle.Left + 8));
         float boxHeight = 32;
@@ -349,7 +338,9 @@ internal class SoftwareKeyboardRendererBase
         float inputTextY = boxY + 5;
 
         var inputTextPosition = new SKPoint(inputTextX, inputTextY);
-        canvas.DrawText(state.InputText, inputTextPosition.X, inputTextPosition.Y + (_labelsTextFont.Metrics.XHeight + _labelsTextFont.Metrics.Descent), textPaint);
+
+        using var text = SKTextBlob.Create(state.InputText, _labelsTextFont);
+        canvas.DrawText(text, inputTextPosition.X, inputTextPosition.Y + (_labelsTextFont.Metrics.XHeight + _labelsTextFont.Metrics.Descent), textPaint);
 
         // Draw the cursor on top of the text and redraw the text with a different color if necessary.
 
@@ -375,8 +366,8 @@ internal class SoftwareKeyboardRendererBase
             ReadOnlySpan<char> textUntilBegin = state.InputText.AsSpan(0, state.CursorBegin);
             ReadOnlySpan<char> textUntilEnd = state.InputText.AsSpan(0, state.CursorEnd);
 
-            var selectionBeginRectangle = MeasureString(textUntilBegin, textPaint);
-            var selectionEndRectangle = MeasureString(textUntilEnd, textPaint);
+            var selectionBeginRectangle = MeasureString(textUntilBegin, _inputTextFont);
+            var selectionEndRectangle = MeasureString(textUntilEnd, _inputTextFont);
 
             cursorVisible = true;
             cursorPositionXLeft = inputTextX + selectionBeginRectangle.Width + selectionBeginRectangle.Left;
@@ -394,7 +385,7 @@ internal class SoftwareKeyboardRendererBase
 
                 int cursorBegin = Math.Min(state.InputText.Length, state.CursorBegin);
                 ReadOnlySpan<char> textUntilCursor = state.InputText.AsSpan(0, cursorBegin);
-                var cursorTextRectangle = MeasureString(textUntilCursor, textPaint);
+                var cursorTextRectangle = MeasureString(textUntilCursor, _inputTextFont);
 
                 cursorVisible = true;
                 cursorPositionXLeft = inputTextX + cursorTextRectangle.Width + cursorTextRectangle.Left;
@@ -406,7 +397,7 @@ internal class SoftwareKeyboardRendererBase
                     if (state.CursorBegin < state.InputText.Length)
                     {
                         textUntilCursor = state.InputText.AsSpan(0, cursorBegin + 1);
-                        cursorTextRectangle = MeasureString(textUntilCursor, textPaint);
+                        cursorTextRectangle = MeasureString(textUntilCursor, _inputTextFont);
                         cursorPositionXRight = inputTextX + cursorTextRectangle.Width + cursorTextRectangle.Left;
                     }
                     else
@@ -449,13 +440,14 @@ internal class SoftwareKeyboardRendererBase
                 var textOverCanvas = textOverCursor.Canvas;
                 var textRelativePosition = new SKPoint(inputTextPosition.X - cursorRectangle.Left, inputTextPosition.Y - cursorRectangle.Top);
 
-                using var cursorPaint = new SKPaint(_inputTextFont)
+                using var cursorPaint = new SKPaint
                 {
                     Color = cursorTextColor,
                     IsAntialias = true
                 };
 
-                textOverCanvas.DrawText(state.InputText, textRelativePosition.X, textRelativePosition.Y + _inputTextFont.Metrics.XHeight + _inputTextFont.Metrics.Descent, cursorPaint);
+                using SKTextBlob text2 = SKTextBlob.Create(state.InputText, _inputTextFont)!;
+                textOverCanvas.DrawText(text2, textRelativePosition.X, textRelativePosition.Y + _inputTextFont.Metrics.XHeight + _inputTextFont.Metrics.Descent, cursorPaint);
 
                 var cursorPosition = new SKPoint((int)cursorRectangle.Left, (int)cursorRectangle.Top);
                 textOverCursor.Flush();
@@ -480,13 +472,13 @@ internal class SoftwareKeyboardRendererBase
         float iconWidth = icon.Width;
         float iconHeight = icon.Height;
 
-        using var paint = new SKPaint(_labelsTextFont)
+        using var paint = new SKPaint
         {
             Color = _textNormalColor,
             IsAntialias = true
         };
 
-        var labelRectangle = MeasureString(label, paint);
+        var labelRectangle = MeasureString(label, _labelsTextFont);
 
         float labelPositionX = iconWidth + 8 - labelRectangle.Left;
         float labelPositionY = 3;
@@ -513,7 +505,9 @@ internal class SoftwareKeyboardRendererBase
 
         canvas.DrawRect(boundRectangle, _panelBrush);
         canvas.DrawBitmap(icon, iconPosition);
-        canvas.DrawText(label, labelPosition.X, labelPosition.Y + _labelsTextFont.Metrics.XHeight + _labelsTextFont.Metrics.Descent, paint);
+
+        using var text = SKTextBlob.Create(label, _labelsTextFont);
+        canvas.DrawText(text, labelPosition.X, labelPosition.Y + _labelsTextFont.Metrics.XHeight + _labelsTextFont.Metrics.Descent, paint);
 
         if (enabled)
         {
@@ -533,12 +527,13 @@ internal class SoftwareKeyboardRendererBase
 
     private void DrawControllerToggle(SKCanvas canvas, SKPoint point)
     {
-        using var paint = new SKPaint(_labelsTextFont)
+        using var paint = new SKPaint
         {
             IsAntialias = true,
             Color = _textNormalColor
         };
-        var labelRectangle = MeasureString(ControllerToggleText, paint);
+
+        var labelRectangle = MeasureString(ControllerToggleText, _labelsTextFont);
 
         // Use relative positions so we can center the entire drawing later.
 
@@ -566,7 +561,9 @@ internal class SoftwareKeyboardRendererBase
         var overlayPosition = new SKPoint((int)keyX, (int)keyY);
 
         canvas.DrawBitmap(_keyModeIcon, overlayPosition);
-        canvas.DrawText(ControllerToggleText, labelPosition.X, labelPosition.Y + _labelsTextFont.Metrics.XHeight, paint);
+
+        using var text = SKTextBlob.Create(ControllerToggleText, _labelsTextFont);
+        canvas.DrawText(text, labelPosition.X, labelPosition.Y + _labelsTextFont.Metrics.XHeight, paint);
     }
 
     public unsafe void CopyImageToBuffer()

@@ -21,7 +21,7 @@ internal partial class SwkbdAppletDialog : UserControl
     private int _inputMin;
     private readonly string _placeholder;
 
-    private ContentDialog _host;
+    private FAContentDialog _host;
 
     public SwkbdAppletDialog(string mainText, string secondaryText, string placeholder, string message)
     {
@@ -43,7 +43,7 @@ internal partial class SwkbdAppletDialog : UserControl
         InitializeComponent();
     }
 
-    protected override void OnGotFocus(GotFocusEventArgs e)
+    protected override void OnGotFocus(FocusChangedEventArgs e)
     {
         // FIXME: This does not work. Might be a bug in Avalonia with DialogHost
         //        Currently focus will be redirected to the overlay window instead.
@@ -56,7 +56,7 @@ internal partial class SwkbdAppletDialog : UserControl
 
     public static async Task<(UserResult Result, string Input)> ShowInputDialog(string title, SoftwareKeyboardUIArgs args)
     {
-        ContentDialog contentDialog = new();
+        FAContentDialog contentDialog = new();
 
         UserResult result = UserResult.Cancel;
 
@@ -75,9 +75,9 @@ internal partial class SwkbdAppletDialog : UserControl
         contentDialog.CloseButtonText = LocaleManager.Instance[LocaleKeys.InputDialogCancel];
         contentDialog.Content = content;
 
-        void Handler(ContentDialog sender, ContentDialogClosedEventArgs eventArgs)
+        void Handler(FAContentDialog sender, FAContentDialogClosedEventArgs eventArgs)
         {
-            if (eventArgs.Result == ContentDialogResult.Primary)
+            if (eventArgs.Result == FAContentDialogResult.Primary)
             {
                 result = UserResult.Ok;
                 input = content.Input.Text;
@@ -172,7 +172,7 @@ internal partial class SwkbdAppletDialog : UserControl
     {
         if (e.Key == Key.Enter && _host.IsPrimaryButtonEnabled)
         {
-            _host.Hide(ContentDialogResult.Primary);
+            _host.Hide(FAContentDialogResult.Primary);
         }
         else
         {

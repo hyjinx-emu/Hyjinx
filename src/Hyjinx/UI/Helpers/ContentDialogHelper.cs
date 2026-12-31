@@ -22,7 +22,7 @@ public static class ContentDialogHelper
         Logger.DefaultLoggerFactory.CreateLogger(typeof(ContentDialogHelper));
 
     private static bool _isChoiceDialogOpen;
-    private static ContentDialogOverlayWindow _contentDialogOverlayWindow;
+    private static ContentDialogOverlayWindow? _contentDialogOverlayWindow;
 
     private async static Task<UserResult> ShowContentDialog(
          string title,
@@ -31,12 +31,12 @@ public static class ContentDialogHelper
          string secondaryButton,
          string closeButton,
          UserResult primaryButtonResult = UserResult.Ok,
-         ManualResetEvent deferResetEvent = null,
-         TypedEventHandler<ContentDialog, ContentDialogButtonClickEventArgs> deferCloseAction = null)
+         ManualResetEvent? deferResetEvent = null,
+         TypedEventHandler<FAContentDialog, FAContentDialogButtonClickEventArgs>? deferCloseAction = null)
     {
         UserResult result = UserResult.None;
 
-        ContentDialog contentDialog = new()
+        FAContentDialog contentDialog = new()
         {
             Title = title,
             PrimaryButtonText = primaryButton,
@@ -80,8 +80,8 @@ public static class ContentDialogHelper
         string closeButton,
         int iconSymbol,
         UserResult primaryButtonResult = UserResult.Ok,
-        ManualResetEvent deferResetEvent = null,
-        TypedEventHandler<ContentDialog, ContentDialogButtonClickEventArgs> deferCloseAction = null)
+        ManualResetEvent? deferResetEvent = null,
+        TypedEventHandler<FAContentDialog, FAContentDialogButtonClickEventArgs>? deferCloseAction = null)
     {
         Grid content = CreateTextDialogContent(primaryText, secondaryText, iconSymbol);
 
@@ -98,7 +98,7 @@ public static class ContentDialogHelper
         string closeButton,
         int iconSymbol,
         ManualResetEvent deferResetEvent,
-        Func<Window, Task> doWhileDeferred = null)
+        Func<Window, Task>? doWhileDeferred = null)
     {
         bool startedDeferring = false;
 
@@ -114,7 +114,7 @@ public static class ContentDialogHelper
             deferResetEvent,
             DeferClose);
 
-        async void DeferClose(ContentDialog sender, ContentDialogButtonClickEventArgs args)
+        async void DeferClose(FAContentDialog sender, FAContentDialogButtonClickEventArgs args)
         {
             if (startedDeferring)
             {
@@ -158,9 +158,9 @@ public static class ContentDialogHelper
             MinHeight = 80,
         };
 
-        SymbolIcon icon = new()
+        FASymbolIcon icon = new()
         {
-            Symbol = (Symbol)symbol,
+            Symbol = (FASymbol)symbol,
             Margin = new Thickness(10),
             FontSize = 40,
             VerticalAlignment = VerticalAlignment.Center,
@@ -212,7 +212,7 @@ public static class ContentDialogHelper
             acceptButton,
             "",
             closeButton,
-            (int)Symbol.Important);
+            (int)FASymbol.Important);
     }
 
     internal static async Task<UserResult> CreateConfirmationDialog(
@@ -230,7 +230,7 @@ public static class ContentDialogHelper
             acceptButtonText,
             "",
             cancelButtonText,
-            (int)Symbol.Help,
+            (int)FASymbol.Help,
             primaryButtonResult);
     }
 
@@ -243,7 +243,7 @@ public static class ContentDialogHelper
             "",
             "",
             LocaleManager.Instance[LocaleKeys.InputDialogOk],
-            (int)Symbol.Important);
+            (int)FASymbol.Important);
     }
 
     internal static async Task CreateWarningDialog(string primary, string secondaryText)
@@ -255,7 +255,7 @@ public static class ContentDialogHelper
             "",
             "",
             LocaleManager.Instance[LocaleKeys.InputDialogOk],
-            (int)Symbol.Important);
+            (int)FASymbol.Important);
     }
 
     internal static async Task CreateErrorDialog(string errorMessage, string secondaryErrorMessage = "")
@@ -269,7 +269,7 @@ public static class ContentDialogHelper
             secondaryErrorMessage,
             "",
             LocaleManager.Instance[LocaleKeys.InputDialogOk],
-            (int)Symbol.Dismiss);
+            (int)FASymbol.Dismiss);
     }
 
     internal static async Task<bool> CreateChoiceDialog(string title, string primary, string secondaryText)
@@ -288,7 +288,7 @@ public static class ContentDialogHelper
             LocaleManager.Instance[LocaleKeys.InputDialogYes],
             "",
             LocaleManager.Instance[LocaleKeys.InputDialogNo],
-            (int)Symbol.Help,
+            (int)FASymbol.Help,
             UserResult.Yes);
 
         _isChoiceDialogOpen = false;
@@ -312,9 +312,9 @@ public static class ContentDialogHelper
             LocaleManager.Instance[LocaleKeys.DialogExitSubMessage]);
     }
 
-    public static async Task<ContentDialogResult> ShowAsync(ContentDialog contentDialog)
+    public static async Task<FAContentDialogResult> ShowAsync(FAContentDialog contentDialog)
     {
-        ContentDialogResult result;
+        FAContentDialogResult result;
         bool isTopDialog = true;
 
         Window parent = GetMainWindow();
@@ -338,7 +338,7 @@ public static class ContentDialogHelper
 
             parent.PositionChanged += OverlayOnPositionChanged;
 
-            void OverlayOnPositionChanged(object sender, PixelPointEventArgs e)
+            void OverlayOnPositionChanged(object? sender, PixelPointEventArgs e)
             {
                 if (_contentDialogOverlayWindow is null)
                 {
@@ -348,13 +348,11 @@ public static class ContentDialogHelper
                 _contentDialogOverlayWindow.Position = parent.PointToScreen(new Point());
             }
 
-            _contentDialogOverlayWindow.ContentDialog = contentDialog;
-
             bool opened = false;
 
             _contentDialogOverlayWindow.Opened += OverlayOnActivated;
 
-            async void OverlayOnActivated(object sender, EventArgs e)
+            async void OverlayOnActivated(object? sender, EventArgs e)
             {
                 if (opened)
                 {
@@ -363,19 +361,19 @@ public static class ContentDialogHelper
 
                 opened = true;
 
-                _contentDialogOverlayWindow.Position = parent.PointToScreen(new Point());
+                _contentDialogOverlayWindow!.Position = parent.PointToScreen(new Point());
 
                 result = await ShowDialog();
             }
 
-            result = await _contentDialogOverlayWindow.ShowDialog<ContentDialogResult>(parent);
+            result = await _contentDialogOverlayWindow.ShowDialog<FAContentDialogResult>(parent);
         }
         else
         {
             result = await ShowDialog();
         }
 
-        async Task<ContentDialogResult> ShowDialog()
+        async Task<FAContentDialogResult> ShowDialog()
         {
             if (_contentDialogOverlayWindow is not null)
             {
@@ -385,7 +383,7 @@ public static class ContentDialogHelper
             }
             else
             {
-                result = ContentDialogResult.None;
+                result = FAContentDialogResult.None;
 
                 _logger.LogWarning(new EventId((int)LogClass.UI, nameof(LogClass.UI)),
                     "Content dialog overlay failed to populate. Default value has been returned.");
@@ -404,14 +402,18 @@ public static class ContentDialogHelper
         return result;
     }
 
-    public static Task ShowWindowAsync(Window dialogWindow, Window mainWindow = null)
+    public static Task ShowWindowAsync(Window dialogWindow, Window? parent = null)
     {
-        mainWindow ??= GetMainWindow();
+        parent ??= GetMainWindow();
+        if (parent == null)
+        {
+            throw new InvalidOperationException("The parent could not be identified.");
+        }
 
-        return dialogWindow.ShowDialog(_contentDialogOverlayWindow ?? mainWindow);
+        return dialogWindow.ShowDialog(_contentDialogOverlayWindow ?? parent);
     }
 
-    private static Window GetMainWindow()
+    public static Window? GetMainWindow()
     {
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime al)
         {

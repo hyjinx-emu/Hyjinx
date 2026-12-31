@@ -36,12 +36,12 @@ public partial class SettingsWindow : StyleableWindow
 
     public void NavigateToInputPage()
     {
-        NavPanel.SelectedItem = NavPanel.MenuItems.OfType<NavigationViewItem>().SingleOrDefault(o => o.Tag is string tag && tag == InputPageTag);
+        NavPanel.SelectedItem = NavPanel.MenuItems.OfType<FANavigationViewItem>().SingleOrDefault(o => o.Tag is string tag && tag == InputPageTag);
     }
 
-    private void NavPanel_SelectionChanged(object sender, NavigationViewSelectionChangedEventArgs e)
+    private void NavPanel_SelectionChanged(object sender, FANavigationViewSelectionChangedEventArgs e)
     {
-        if (!(e.SelectedItem is NavigationViewItem navItem) || navItem.Tag is null)
+        if (!(e.SelectedItem is FANavigationViewItem navItem) || navItem.Tag is null)
         {
             return;
         }

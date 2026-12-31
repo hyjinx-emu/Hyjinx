@@ -3,7 +3,7 @@ using Avalonia.Media;
 
 namespace Hyjinx.Ava.UI.Windows;
 
-public partial class ContentDialogOverlayWindow : StyleableWindow
+public partial class ContentDialogOverlayWindow : Window
 {
     public ContentDialogOverlayWindow()
     {
@@ -11,7 +11,7 @@ public partial class ContentDialogOverlayWindow : StyleableWindow
 
         TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent };
         WindowStartupLocation = WindowStartupLocation.Manual;
-        SystemDecorations = SystemDecorations.None;
+        WindowDecorations = WindowDecorations.None;
         ExtendClientAreaTitleBarHeightHint = 0;
         Background = Brushes.Transparent;
         CanResize = false;

@@ -1,25 +1,15 @@
 using Avalonia.Controls;
-using Hyjinx.Ava.UI.Windows;
-using System.Threading;
 
 namespace Hyjinx.Ava.UI.Controls;
 
-public partial class UpdateWaitWindow : StyleableWindow
+public partial class UpdateWaitWindow : Window
 {
-    public UpdateWaitWindow(string primaryText, string secondaryText, CancellationTokenSource cancellationToken) : this(primaryText, secondaryText)
-    {
-        SystemDecorations = SystemDecorations.Full;
-        ShowInTaskbar = true;
-
-        Closing += (_, _) => cancellationToken.Cancel();
-    }
-
     public UpdateWaitWindow(string primaryText, string secondaryText) : this()
     {
         PrimaryText.Text = primaryText;
         SecondaryText.Text = secondaryText;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        SystemDecorations = SystemDecorations.BorderOnly;
+        WindowDecorations = WindowDecorations.None;
         ShowInTaskbar = false;
     }
 

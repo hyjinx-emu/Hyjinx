@@ -39,7 +39,7 @@ public partial class MotionInputView : UserControl
     {
         MotionInputView content = new(viewModel);
 
-        ContentDialog contentDialog = new()
+        FAContentDialog contentDialog = new()
         {
             Title = LocaleManager.Instance[LocaleKeys.ControllerMotionTitle],
             PrimaryButtonText = LocaleManager.Instance[LocaleKeys.ControllerSettingsSave],

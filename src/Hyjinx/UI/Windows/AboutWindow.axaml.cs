@@ -24,7 +24,7 @@ public partial class AboutWindow : UserControl
 
     public static async Task Show()
     {
-        ContentDialog contentDialog = new()
+        FAContentDialog contentDialog = new()
         {
             PrimaryButtonText = "",
             SecondaryButtonText = "",
