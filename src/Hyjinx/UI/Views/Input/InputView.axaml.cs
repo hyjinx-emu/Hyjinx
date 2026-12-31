@@ -2,11 +2,12 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Hyjinx.Ava.UI.ViewModels.Input;
+using System;
 using System.ComponentModel;
 
 namespace Hyjinx.Ava.UI.Views.Input;
 
-public partial class InputView : UserControl
+public partial class InputView : UserControl, IDisposable
 {
     public static readonly StyledProperty<string?> ProfileNameProperty =
         AvaloniaProperty.Register<InputView, string?>(
@@ -30,6 +31,11 @@ public partial class InputView : UserControl
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
 
         InitializeComponent();
+    }
+
+    ~InputView()
+    {
+        Dispose(false);
     }
 
     public void LoadDefaultProfile()
@@ -65,8 +71,17 @@ public partial class InputView : UserControl
 
     public void Dispose()
     {
-        ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
-        ViewModel.Dispose();
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
+            ViewModel.Dispose();
+        }
     }
 
     private void ProfileBox_TextSubmitted(FluentAvalonia.UI.Controls.FAComboBox sender, FluentAvalonia.UI.Controls.FAComboBoxTextSubmittedEventArgs args)

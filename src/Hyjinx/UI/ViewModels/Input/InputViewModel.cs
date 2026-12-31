@@ -241,6 +241,11 @@ public partial class InputViewModel : BaseModel, IDisposable
         }
     }
 
+    ~InputViewModel()
+    {
+        Dispose(false);
+    }
+
     private void LoadInputDriver()
     {
         if (Device == null || Device.Type == DeviceType.None)
@@ -643,15 +648,18 @@ public partial class InputViewModel : BaseModel, IDisposable
 
     public void Dispose()
     {
+        Dispose(true);
         GC.SuppressFinalize(this);
+    }
 
+    protected virtual void Dispose(bool disposing)
+    {
         _mainWindow.InputManager.GamepadDriver.OnGamepadConnected -= HandleOnGamepadConnected;
         _mainWindow.InputManager.GamepadDriver.OnGamepadDisconnected -= HandleOnGamepadDisconnected;
 
         _mainWindow.ViewModel.AppHost?.NpadManager.UnblockInputUpdates();
 
         SelectedGamepad?.Dispose();
-
         AvaloniaKeyboardDriver.Dispose();
     }
 }

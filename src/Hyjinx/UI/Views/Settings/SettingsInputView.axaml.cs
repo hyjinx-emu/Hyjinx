@@ -2,10 +2,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Hyjinx.Ava.UI.Views.Input;
+using System;
 
 namespace Hyjinx.Ava.UI.Views.Settings;
 
-public partial class SettingsInputView : UserControl
+public partial class SettingsInputView : UserControl, IDisposable
 {
     public static readonly StyledProperty<string?> ProfileNameProperty =
        AvaloniaProperty.Register<SettingsInputView, string?>(
@@ -26,6 +27,11 @@ public partial class SettingsInputView : UserControl
         InitializeComponent();
     }
 
+    ~SettingsInputView()
+    {
+        Dispose(false);
+    }
+
     public void LoadDefaultProfile()
     {
         InputView.LoadDefaultProfile();
@@ -33,6 +39,15 @@ public partial class SettingsInputView : UserControl
 
     public void Dispose()
     {
-        InputView.Dispose();
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            InputView.Dispose();
+        }
     }
 }
