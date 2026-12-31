@@ -9,7 +9,6 @@ using Hyjinx.HLE.Utilities;
 using Hyjinx.Logging.Abstractions;
 using LibHac;
 using LibHac.Common;
-using LibHac.Common.Keys;
 using LibHac.Fs;
 using LibHac.Fs.Fsa;
 using LibHac.FsSystem;
@@ -19,6 +18,7 @@ using LibHac.Tools.Fs;
 using LibHac.Tools.FsSystem;
 using LibHac.Tools.FsSystem.NcaUtils;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -35,7 +35,6 @@ namespace Hyjinx.Ava.Emulation.Library;
 
 public partial class ApplicationLibrary
 {
-    public Language DesiredLanguage { get; set; }
     public event EventHandler<ApplicationAddedEventArgs> ApplicationAdded;
     public event EventHandler<ApplicationCountUpdatedEventArgs> ApplicationCountUpdated;
 
@@ -45,6 +44,7 @@ public partial class ApplicationLibrary
     private readonly byte[] _nroIcon;
     private readonly byte[] _nsoIcon;
 
+    private readonly IOptionsMonitor<ConfigurationFileFormat> _options;
     private readonly VirtualFileSystem _virtualFileSystem;
     private readonly IntegrityCheckLevel _checkLevel;
     private CancellationTokenSource _cancellationToken;
@@ -54,8 +54,9 @@ public partial class ApplicationLibrary
     private static readonly ILogger<ApplicationLibrary> _logger =
         Logger.DefaultLoggerFactory.CreateLogger<ApplicationLibrary>();
 
-    public ApplicationLibrary(VirtualFileSystem virtualFileSystem, IntegrityCheckLevel checkLevel)
+    public ApplicationLibrary(IOptionsMonitor<ConfigurationFileFormat> options, VirtualFileSystem virtualFileSystem, IntegrityCheckLevel checkLevel)
     {
+        _options = options;
         _virtualFileSystem = virtualFileSystem;
         _checkLevel = checkLevel;
 
@@ -233,7 +234,7 @@ public partial class ApplicationLibrary
             {
                 using UniqueRef<IFile> icon = new();
 
-                controlFs.OpenFile(ref icon.Ref, $"/icon_{DesiredLanguage}.dat".ToU8Span(), OpenMode.Read).ThrowIfFailure();
+                controlFs.OpenFile(ref icon.Ref, $"/icon_{_options.CurrentValue.SystemLanguage}.dat".ToU8Span(), OpenMode.Read).ThrowIfFailure();
 
                 using MemoryStream stream = new();
 
@@ -562,12 +563,12 @@ public partial class ApplicationLibrary
                     IEnumerable<string> files = Directory.EnumerateFiles(appDir, "*", options).Where(file =>
                     {
                         return
-                        (Path.GetExtension(file).ToLower() is ".nsp" or ".dnsp" && ConfigurationState.Instance.UI.ShownFileTypes.NSP.Value) ||
-                        (Path.GetExtension(file).ToLower() is ".pfs0" && ConfigurationState.Instance.UI.ShownFileTypes.PFS0.Value) ||
-                        (Path.GetExtension(file).ToLower() is ".xci" or ".dxci" && ConfigurationState.Instance.UI.ShownFileTypes.XCI.Value) ||
-                        (Path.GetExtension(file).ToLower() is ".nca" or ".dnca" && ConfigurationState.Instance.UI.ShownFileTypes.NCA.Value) ||
-                        (Path.GetExtension(file).ToLower() is ".nro" && ConfigurationState.Instance.UI.ShownFileTypes.NRO.Value) ||
-                        (Path.GetExtension(file).ToLower() is ".nso" && ConfigurationState.Instance.UI.ShownFileTypes.NSO.Value);
+                        (Path.GetExtension(file).ToLower() is ".nsp" or ".dnsp" && _options.CurrentValue.ShownFileTypes.NSP) ||
+                        (Path.GetExtension(file).ToLower() is ".pfs0" && _options.CurrentValue.ShownFileTypes.PFS0) ||
+                        (Path.GetExtension(file).ToLower() is ".xci" or ".dxci" && _options.CurrentValue.ShownFileTypes.XCI) ||
+                        (Path.GetExtension(file).ToLower() is ".nca" or ".dnca" && _options.CurrentValue.ShownFileTypes.NCA) ||
+                        (Path.GetExtension(file).ToLower() is ".nro" && _options.CurrentValue.ShownFileTypes.NRO) ||
+                        (Path.GetExtension(file).ToLower() is ".nso" && _options.CurrentValue.ShownFileTypes.NSO);
                     });
 
                     foreach (string app in files)
@@ -887,7 +888,7 @@ public partial class ApplicationLibrary
 
     private void GetApplicationInformation(ref ApplicationControlProperty controlData, ref ApplicationData data)
     {
-        _ = Enum.TryParse(DesiredLanguage.ToString(), out TitleLanguage desiredTitleLanguage);
+        _ = Enum.TryParse(_options.CurrentValue.SystemLanguage.ToString(), out TitleLanguage desiredTitleLanguage);
 
         if (controlData.Title.ItemsRo.Length > (int)desiredTitleLanguage)
         {

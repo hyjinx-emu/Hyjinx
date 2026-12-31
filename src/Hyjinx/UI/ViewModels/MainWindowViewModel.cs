@@ -4,9 +4,11 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
 using DynamicData;
 using DynamicData.Binding;
 using Hyjinx.Ava.Configuration;
+using Hyjinx.Ava.Configuration.UI;
 using Hyjinx.Ava.Emulation;
 using Hyjinx.Ava.Emulation.Helper;
 using Hyjinx.Ava.Emulation.Input;
@@ -32,6 +34,7 @@ using LibHac.Common;
 using LibHac.Tools.FsSystem.NcaUtils;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using SkiaSharp;
 using System;
 using System.Collections.Generic;
@@ -45,96 +48,137 @@ using ShaderCacheLoadingState = Hyjinx.Graphics.Gpu.Shader.ShaderCacheState;
 
 namespace Hyjinx.Ava.UI.ViewModels;
 
-internal class MainWindowViewModel : BaseModel
+internal partial class MainWindowViewModel : BaseModel, IDisposable
 {
     private const int HotKeyPressDelayMs = 500;
 
     private readonly ILogger<MainWindowViewModel> logger;
     private readonly Messenger messenger;
+    private readonly AutoResetEvent _rendererWaitEvent;
+    private readonly IDisposable? _onOptionsChangedSubscription;
+    private readonly IDisposable? _onInputOptionsChangedSubscription;
 
-    private ObservableCollection<ApplicationData> _applications;
-    private string _aspectStatusText;
-
-    private string _loadHeading;
-    private string _cacheLoadStatus;
     private string _searchText;
     private Timer _searchTimer;
-    private string _dockedStatusText;
-    private string _fifoStatusText;
-    private string _gameStatusText;
-    private string _volumeStatusText;
-    private string _gpuStatusText;
     private bool _isAmiiboRequested;
     private bool _isGameRunning;
-    private bool _isFullScreen;
-    private int _progressMaximum;
-    private int _progressValue;
-    private long _lastFullscreenToggle = Environment.TickCount64;
     private bool _showLoadProgress;
-    private bool _showMenuAndStatusBar = true;
-    private bool _showStatusSeparator;
-    private Brush _progressBarForegroundColor;
-    private Brush _progressBarBackgroundColor;
-    private Brush _vsyncColor;
-    private byte[] _selectedIcon;
     private bool _isAppletMenuActive;
-    private int _statusBarProgressMaximum;
-    private int _statusBarProgressValue;
-    private string _statusBarProgressStatusText;
-    private bool _statusBarProgressStatusVisible;
-    private bool _isPaused;
-    private bool _showContent = true;
-    private bool _isLoadingIndeterminate = true;
-    private bool _showAll;
-    private string _lastScannedAmiiboId;
     private bool _statusBarVisible;
-    private ReadOnlyObservableCollection<ApplicationData> _appsObservableList;
 
     private string _showUiKey = "F4";
     private string _pauseKey = "F5";
     private string _screenshotKey = "F8";
     private float _volume;
-    private float _volumeBeforeMute;
-    private string _backendText;
 
-    private Cursor _cursor;
-    private string _title = "Hyjinx";
     private ApplicationData _currentApplicationData;
-    private readonly AutoResetEvent _rendererWaitEvent;
-    private WindowState _windowState;
-    private double _windowWidth;
-    private double _windowHeight;
 
-    private bool _isActive;
-    private bool _isSubMenuOpen;
 
-    public ApplicationData ListSelectedApplication;
-    public ApplicationData GridSelectedApplication;
+    [ObservableProperty]
+    public partial ApplicationData ListSelectedApplication { get; set; }
 
-    internal EmulationHost AppHost { get; set; }
+    [ObservableProperty]
+    public partial ApplicationData GridSelectedApplication { get; set; }
+
+    internal EmulationHost? AppHost { get; set; }
     public IServiceProvider ApplicationServices { get; }
+    public IOptionsMonitor<ConfigurationFileFormat> Options { get; }
+    public IOptionsMonitor<InputOptions> InputOptions { get; }
 
-    public MainWindowViewModel(IServiceProvider applicationServices, ILogger<MainWindowViewModel> logger, Messenger messenger)
+    [ObservableProperty]
+    public partial ShownFileTypes ShownFileTypes { get; set; }
+
+    public MainWindowViewModel(IOptionsMonitor<ConfigurationFileFormat> options, IOptionsMonitor<InputOptions> inputOptions, IServiceProvider applicationServices, ILogger<MainWindowViewModel> logger, Messenger messenger)
     {
+        Options = options;
+        InputOptions = inputOptions;
         ApplicationServices = applicationServices;
         this.logger = logger;
         this.messenger = messenger;
-
-        Applications = new ObservableCollection<ApplicationData>();
-
-        Applications.ToObservableChangeSet()
-            .Filter(Filter)
-            .Sort(GetComparer())
-            .Bind(out _appsObservableList).AsObservableList();
 
         _rendererWaitEvent = new AutoResetEvent(false);
 
         if (!IsDesignMode)
         {
-            LoadConfigurableHotKeys();
+            _onOptionsChangedSubscription = options.OnChange(OnOptionsChanged);
+            _onInputOptionsChangedSubscription = inputOptions.OnChange(OnInputOptionsChanged);
 
-            Volume = ConfigurationState.Instance.System.AudioVolume;
+            LoadConfigurableHotKeys(options.CurrentValue);
+            LoadConfiguration(options.CurrentValue);
+
+            Applications = new();
+            Applications.ToObservableChangeSet()
+                .Filter(Filter)
+                .Sort(GetComparer())
+                .Bind(out _appsObservableList).AsObservableList();
         }
+    }
+
+    ~MainWindowViewModel()
+    {
+        Dispose(false);
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _onInputOptionsChangedSubscription?.Dispose();
+            _onOptionsChangedSubscription?.Dispose();
+            _searchTimer?.Dispose();
+            _rendererWaitEvent.Dispose();
+        }
+    }
+
+    private void OnInputOptionsChanged(InputOptions config)
+    {
+        if (AppHost == null)
+        {
+            return;
+        }
+
+        logger.LogInformation("Detected input configuration changed, reloading game configuration...");
+
+        AppHost.NpadManager.ReloadConfiguration([.. config.KeyboardBindings, .. config.ControllerBindings],
+            Options.CurrentValue.EnableKeyboard, Options.CurrentValue.EnableMouse);
+    }
+
+    private void OnOptionsChanged(ConfigurationFileFormat config)
+    {
+        LoadConfigurableHotKeys(config);
+
+        if (AppHost != null)
+        {
+            AppHost.ChangeIgnoreMissingServices(config.IgnoreMissingServices);
+            AppHost.ChangeColorSpacePassthrough(config.EnableColorSpacePassthrough);
+            AppHost.ChangeEnableInternetAccess(config.EnableInternetAccess);
+            AppHost.ChangeMultiplayerMode(config.MultiplayerMode);
+            AppHost.ChangeLanInterfaceId(config.MultiplayerLanInterfaceId);
+            AppHost.ChangeAntiAliasing(config.AntiAliasing);
+            AppHost.ChangeScalingFilter(config.ScalingFilter);
+            AppHost.ChangeScalingFilterLevel(config.ScalingFilterLevel);
+            AppHost.ChangeHideCursorMode(config.HideCursor);
+        }
+    }
+
+    private void LoadConfiguration(ConfigurationFileFormat config)
+    {
+        Volume = config.AudioVolume;
+        StartGamesInFullscreen = config.StartFullscreen;
+        ShowConsole = config.ShowConsole;
+        Glyph = (Glyph)config.GameListViewMode;
+        ShowNames = config.ShowNames;
+        SortMode = (ApplicationSort)config.ApplicationSort;
+        GridSizeScale = config.GridSize;
+        IsAscending = config.IsAscendingOrder;
+        DockedMode = config.DockedMode;
+        ShownFileTypes = config.ShownFileTypes;
     }
 
     public void Initialize(
@@ -168,8 +212,6 @@ internal class MainWindowViewModel : BaseModel
         TopLevel = topLevel;
     }
 
-    #region Properties
-
     public string SearchText
     {
         get => _searchText;
@@ -191,15 +233,10 @@ internal class MainWindowViewModel : BaseModel
         _searchTimer = null;
     }
 
-    public Cursor Cursor
-    {
-        get => _cursor;
-        set
-        {
-            _cursor = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial Cursor Cursor { get; set; }
+
+    private ReadOnlyObservableCollection<ApplicationData> _appsObservableList;
 
     public ReadOnlyObservableCollection<ApplicationData> AppsObservableList
     {
@@ -207,32 +244,15 @@ internal class MainWindowViewModel : BaseModel
         set
         {
             _appsObservableList = value;
-
             OnPropertyChanged();
         }
     }
 
-    public bool IsPaused
-    {
-        get => _isPaused;
-        set
-        {
-            _isPaused = value;
+    [ObservableProperty]
+    public partial bool IsPaused { get; set; }
 
-            OnPropertyChanged();
-        }
-    }
-
-    public long LastFullscreenToggle
-    {
-        get => _lastFullscreenToggle;
-        set
-        {
-            _lastFullscreenToggle = value;
-
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial long LastFullscreenToggle { get; set; } = Environment.TickCount64;
 
     public bool StatusBarVisible
     {
@@ -271,11 +291,10 @@ internal class MainWindowViewModel : BaseModel
 
     public bool IsAmiiboRequested
     {
-        get => _isAmiiboRequested && _isGameRunning;
+        get => _isAmiiboRequested && IsGameRunning;
         set
         {
             _isAmiiboRequested = value;
-
             OnPropertyChanged();
         }
     }
@@ -292,277 +311,90 @@ internal class MainWindowViewModel : BaseModel
         }
     }
 
-    public string GameStatusText
-    {
-        get => _gameStatusText;
-        set
-        {
-            _gameStatusText = value;
+    [ObservableProperty]
+    public partial string GameStatusText { get; set; }
 
-            OnPropertyChanged();
-        }
+    [ObservableProperty]
+    public partial bool IsFullScreen { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsSubMenuOpen { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowAll { get; set; }
+
+    [ObservableProperty]
+    public partial string LastScannedAmiiboId { get; set; }
+
+    public ApplicationData? SelectedApplication
+    {
+        get => Glyph switch
+        {
+            Glyph.List => ListSelectedApplication,
+            Glyph.Grid => GridSelectedApplication,
+            _ => null,
+        };
     }
 
-    public bool IsFullScreen
-    {
-        get => _isFullScreen;
-        set
-        {
-            _isFullScreen = value;
+    public bool OpenUserSaveDirectoryEnabled => SelectedApplication != null && !SelectedApplication.ControlHolder.ByteSpan.IsZeros() && SelectedApplication.ControlHolder.Value.UserAccountSaveDataSize > 0;
 
-            OnPropertyChanged();
-        }
-    }
+    public bool OpenDeviceSaveDirectoryEnabled => SelectedApplication != null && !SelectedApplication.ControlHolder.ByteSpan.IsZeros() && SelectedApplication.ControlHolder.Value.DeviceSaveDataSize > 0;
 
-    public bool IsSubMenuOpen
-    {
-        get => _isSubMenuOpen;
-        set
-        {
-            _isSubMenuOpen = value;
+    public bool OpenBcatSaveDirectoryEnabled => SelectedApplication != null && !SelectedApplication.ControlHolder.ByteSpan.IsZeros() && SelectedApplication.ControlHolder.Value.BcatDeliveryCacheStorageSize > 0;
 
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial string LoadHeading { get; set; }
 
-    public bool ShowAll
-    {
-        get => _showAll;
-        set
-        {
-            _showAll = value;
+    [ObservableProperty]
+    public partial string CacheLoadStatus { get; set; }
 
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial Brush ProgressBarBackgroundColor { get; set; }
 
-    public string LastScannedAmiiboId
-    {
-        get => _lastScannedAmiiboId;
-        set
-        {
-            _lastScannedAmiiboId = value;
+    [ObservableProperty]
+    public partial Brush ProgressBarForegroundColor { get; set; }
 
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial Brush VsyncColor { get; set; }
 
-    public ApplicationData SelectedApplication
-    {
-        get
-        {
-            return Glyph switch
-            {
-                Glyph.List => ListSelectedApplication,
-                Glyph.Grid => GridSelectedApplication,
-                _ => null,
-            };
-        }
-    }
+    [ObservableProperty]
+    public partial byte[] SelectedIcon { get; set; }
 
-    public bool OpenUserSaveDirectoryEnabled => !SelectedApplication.ControlHolder.ByteSpan.IsZeros() && SelectedApplication.ControlHolder.Value.UserAccountSaveDataSize > 0;
+    [ObservableProperty]
+    public partial int ProgressMaximum { get; set; }
 
-    public bool OpenDeviceSaveDirectoryEnabled => !SelectedApplication.ControlHolder.ByteSpan.IsZeros() && SelectedApplication.ControlHolder.Value.DeviceSaveDataSize > 0;
+    [ObservableProperty]
+    public partial int ProgressValue { get; set; }
 
-    public bool OpenBcatSaveDirectoryEnabled => !SelectedApplication.ControlHolder.ByteSpan.IsZeros() && SelectedApplication.ControlHolder.Value.BcatDeliveryCacheStorageSize > 0;
+    [ObservableProperty]
+    public partial int StatusBarProgressMaximum { get; set; }
 
-    public string LoadHeading
-    {
-        get => _loadHeading;
-        set
-        {
-            _loadHeading = value;
+    [ObservableProperty]
+    public partial int StatusBarProgressValue { get; set; }
 
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial bool StatusBarProgressStatusVisible { get; set; }
 
-    public string CacheLoadStatus
-    {
-        get => _cacheLoadStatus;
-        set
-        {
-            _cacheLoadStatus = value;
+    [ObservableProperty]
+    public partial string StatusBarProgressStatusText { get; set; }
 
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial string FifoStatusText { get; set; }
 
-    public Brush ProgressBarBackgroundColor
-    {
-        get => _progressBarBackgroundColor;
-        set
-        {
-            _progressBarBackgroundColor = value;
+    [ObservableProperty]
+    public partial string GpuNameText { get; set; }
 
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial string BackendText { get; set; }
 
-    public Brush ProgressBarForegroundColor
-    {
-        get => _progressBarForegroundColor;
-        set
-        {
-            _progressBarForegroundColor = value;
+    [ObservableProperty]
+    public partial string DockedStatusText { get; set; }
 
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial string AspectRatioStatusText { get; set; }
 
-    public Brush VsyncColor
-    {
-        get => _vsyncColor;
-        set
-        {
-            _vsyncColor = value;
-
-            OnPropertyChanged();
-        }
-    }
-
-    public byte[] SelectedIcon
-    {
-        get => _selectedIcon;
-        set
-        {
-            _selectedIcon = value;
-
-            OnPropertyChanged();
-        }
-    }
-
-    public int ProgressMaximum
-    {
-        get => _progressMaximum;
-        set
-        {
-            _progressMaximum = value;
-
-            OnPropertyChanged();
-        }
-    }
-
-    public int ProgressValue
-    {
-        get => _progressValue;
-        set
-        {
-            _progressValue = value;
-
-            OnPropertyChanged();
-        }
-    }
-
-    public int StatusBarProgressMaximum
-    {
-        get => _statusBarProgressMaximum;
-        set
-        {
-            _statusBarProgressMaximum = value;
-
-            OnPropertyChanged();
-        }
-    }
-
-    public int StatusBarProgressValue
-    {
-        get => _statusBarProgressValue;
-        set
-        {
-            _statusBarProgressValue = value;
-
-            OnPropertyChanged();
-        }
-    }
-
-    public bool StatusBarProgressStatusVisible
-    {
-        get => _statusBarProgressStatusVisible;
-        set
-        {
-            _statusBarProgressStatusVisible = value;
-
-            OnPropertyChanged();
-        }
-    }
-
-    public string StatusBarProgressStatusText
-    {
-        get => _statusBarProgressStatusText;
-        set
-        {
-            _statusBarProgressStatusText = value;
-
-            OnPropertyChanged();
-        }
-    }
-
-    public string FifoStatusText
-    {
-        get => _fifoStatusText;
-        set
-        {
-            _fifoStatusText = value;
-
-            OnPropertyChanged();
-        }
-    }
-
-    public string GpuNameText
-    {
-        get => _gpuStatusText;
-        set
-        {
-            _gpuStatusText = value;
-
-            OnPropertyChanged();
-        }
-    }
-
-    public string BackendText
-    {
-        get => _backendText;
-        set
-        {
-            _backendText = value;
-
-            OnPropertyChanged();
-        }
-    }
-
-    public string DockedStatusText
-    {
-        get => _dockedStatusText;
-        set
-        {
-            _dockedStatusText = value;
-
-            OnPropertyChanged();
-        }
-    }
-
-    public string AspectRatioStatusText
-    {
-        get => _aspectStatusText;
-        set
-        {
-            _aspectStatusText = value;
-
-            OnPropertyChanged();
-        }
-    }
-
-    public string VolumeStatusText
-    {
-        get => _volumeStatusText;
-        set
-        {
-            _volumeStatusText = value;
-
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial string VolumeStatusText { get; set; }
 
     public bool VolumeMuted => _volume == 0;
 
@@ -573,9 +405,9 @@ internal class MainWindowViewModel : BaseModel
         {
             _volume = value;
 
-            if (_isGameRunning)
+            if (IsGameRunning)
             {
-                AppHost.Device.SetVolume(_volume);
+                AppHost?.ChangeVolume(_volume);
             }
 
             OnPropertyChanged(nameof(VolumeStatusText));
@@ -584,72 +416,23 @@ internal class MainWindowViewModel : BaseModel
         }
     }
 
-    public float VolumeBeforeMute
-    {
-        get => _volumeBeforeMute;
-        set
-        {
-            _volumeBeforeMute = value;
+    [ObservableProperty]
+    public partial float VolumeBeforeMute { get; set; }
 
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial bool ShowStatusSeparator { get; set; }
 
-    public bool ShowStatusSeparator
-    {
-        get => _showStatusSeparator;
-        set
-        {
-            _showStatusSeparator = value;
+    [ObservableProperty]
+    public partial bool ShowMenuAndStatusBar { get; set; } = true;
 
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial bool IsLoadingIndeterminate { get; set; } = true;
 
-    public bool ShowMenuAndStatusBar
-    {
-        get => _showMenuAndStatusBar;
-        set
-        {
-            _showMenuAndStatusBar = value;
+    [ObservableProperty]
+    public partial bool IsActive { get; set; }
 
-            OnPropertyChanged();
-        }
-    }
-
-    public bool IsLoadingIndeterminate
-    {
-        get => _isLoadingIndeterminate;
-        set
-        {
-            _isLoadingIndeterminate = value;
-
-            OnPropertyChanged();
-        }
-    }
-
-    public bool IsActive
-    {
-        get => _isActive;
-        set
-        {
-            _isActive = value;
-
-            OnPropertyChanged();
-        }
-    }
-
-
-    public bool ShowContent
-    {
-        get => _showContent;
-        set
-        {
-            _showContent = value;
-
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial bool ShowContent { get; set; } = true;
 
     public bool IsAppletMenuActive
     {
@@ -662,38 +445,14 @@ internal class MainWindowViewModel : BaseModel
         }
     }
 
-    public WindowState WindowState
-    {
-        get => _windowState;
-        internal set
-        {
-            _windowState = value;
+    [ObservableProperty]
+    public partial WindowState WindowState { get; set; }
 
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial double WindowWidth { get; set; }
 
-    public double WindowWidth
-    {
-        get => _windowWidth;
-        set
-        {
-            _windowWidth = value;
-
-            OnPropertyChanged();
-        }
-    }
-
-    public double WindowHeight
-    {
-        get => _windowHeight;
-        set
-        {
-            _windowHeight = value;
-
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial double WindowHeight { get; set; }
 
     public bool IsGrid => Glyph == Glyph.Grid;
     public bool IsList => Glyph == Glyph.List;
@@ -712,59 +471,31 @@ internal class MainWindowViewModel : BaseModel
         RefreshView();
     }
 
-    public bool StartGamesInFullscreen
-    {
-        get => ConfigurationState.Instance.UI.StartFullscreen;
-        set
-        {
-            ConfigurationState.Instance.UI.StartFullscreen.Value = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial bool StartGamesInFullscreen { get; set; }
 
-    public bool ShowConsole
-    {
-        get => ConfigurationState.Instance.UI.ShowConsole;
-        set
-        {
-            ConfigurationState.Instance.UI.ShowConsole.Value = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial bool ShowConsole { get; set; }
 
-    public string Title
-    {
-        get => _title;
-        set
-        {
-            _title = value;
-
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial string Title { get; set; } = "Hyjinx";
 
     public bool ShowConsoleVisible
     {
         get => ConsoleHelper.SetConsoleWindowStateSupported;
     }
 
-    public ObservableCollection<ApplicationData> Applications
-    {
-        get => _applications;
-        set
-        {
-            _applications = value;
+    [ObservableProperty]
+    public partial ObservableCollection<ApplicationData> Applications { get; set; }
 
-            OnPropertyChanged();
-        }
-    }
+    private Glyph _glyph;
 
     public Glyph Glyph
     {
-        get => (Glyph)ConfigurationState.Instance.UI.GameListViewMode.Value;
+        get => _glyph;
         set
         {
-            ConfigurationState.Instance.UI.GameListViewMode.Value = (int)value;
+            _glyph = value;
 
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsGrid));
@@ -772,24 +503,26 @@ internal class MainWindowViewModel : BaseModel
         }
     }
 
+    private bool _showNames;
+
     public bool ShowNames
     {
-        get => ConfigurationState.Instance.UI.ShowNames && ConfigurationState.Instance.UI.GridSize > 1; set
+        get => _showNames && GridSizeScale > 1;
+        set
         {
-            ConfigurationState.Instance.UI.ShowNames.Value = value;
-
+            _showNames = value;
             OnPropertyChanged();
-            OnPropertyChanged(nameof(GridSizeScale));
-            OnPropertyChanged(nameof(GridItemSelectorSize));
         }
     }
 
-    internal ApplicationSort SortMode
+    private ApplicationSort _sortMode;
+
+    public ApplicationSort SortMode
     {
-        get => (ApplicationSort)ConfigurationState.Instance.UI.ApplicationSort.Value;
-        private set
+        get => _sortMode;
+        set
         {
-            ConfigurationState.Instance.UI.ApplicationSort.Value = (int)value;
+            _sortMode = value;
 
             OnPropertyChanged();
             OnPropertyChanged(nameof(SortName));
@@ -798,40 +531,36 @@ internal class MainWindowViewModel : BaseModel
 
     public int ListItemSelectorSize
     {
-        get
+        get => GridSizeScale switch
         {
-            return ConfigurationState.Instance.UI.GridSize.Value switch
-            {
-                1 => 78,
-                2 => 100,
-                3 => 120,
-                4 => 140,
-                _ => 16,
-            };
-        }
+            1 => 78,
+            2 => 100,
+            3 => 120,
+            4 => 140,
+            _ => 16,
+        };
     }
 
     public int GridItemSelectorSize
     {
-        get
+        get => GridSizeScale switch
         {
-            return ConfigurationState.Instance.UI.GridSize.Value switch
-            {
-                1 => 120,
-                2 => ShowNames ? 210 : 150,
-                3 => ShowNames ? 240 : 180,
-                4 => ShowNames ? 280 : 220,
-                _ => 16,
-            };
-        }
+            1 => 120,
+            2 => ShowNames ? 210 : 150,
+            3 => ShowNames ? 240 : 180,
+            4 => ShowNames ? 280 : 220,
+            _ => 16,
+        };
     }
+
+    private int _gridSizeScale;
 
     public int GridSizeScale
     {
-        get => ConfigurationState.Instance.UI.GridSize;
+        get => _gridSizeScale;
         set
         {
-            ConfigurationState.Instance.UI.GridSize.Value = value;
+            _gridSizeScale = value;
 
             if (value < 2)
             {
@@ -851,35 +580,22 @@ internal class MainWindowViewModel : BaseModel
 
     public string SortName
     {
-        get
+        get => SortMode switch
         {
-            return SortMode switch
-            {
-                ApplicationSort.Title => LocaleManager.Instance[LocaleKeys.GameListHeaderApplication],
-                ApplicationSort.Developer => LocaleManager.Instance[LocaleKeys.GameListHeaderDeveloper],
-                ApplicationSort.LastPlayed => LocaleManager.Instance[LocaleKeys.GameListHeaderLastPlayed],
-                ApplicationSort.TotalTimePlayed => LocaleManager.Instance[LocaleKeys.GameListHeaderTimePlayed],
-                ApplicationSort.FileType => LocaleManager.Instance[LocaleKeys.GameListHeaderFileExtension],
-                ApplicationSort.FileSize => LocaleManager.Instance[LocaleKeys.GameListHeaderFileSize],
-                ApplicationSort.Path => LocaleManager.Instance[LocaleKeys.GameListHeaderPath],
-                ApplicationSort.Favorite => LocaleManager.Instance[LocaleKeys.CommonFavorite],
-                _ => string.Empty,
-            };
-        }
+            ApplicationSort.Title => LocaleManager.Instance[LocaleKeys.GameListHeaderApplication],
+            ApplicationSort.Developer => LocaleManager.Instance[LocaleKeys.GameListHeaderDeveloper],
+            ApplicationSort.LastPlayed => LocaleManager.Instance[LocaleKeys.GameListHeaderLastPlayed],
+            ApplicationSort.TotalTimePlayed => LocaleManager.Instance[LocaleKeys.GameListHeaderTimePlayed],
+            ApplicationSort.FileType => LocaleManager.Instance[LocaleKeys.GameListHeaderFileExtension],
+            ApplicationSort.FileSize => LocaleManager.Instance[LocaleKeys.GameListHeaderFileSize],
+            ApplicationSort.Path => LocaleManager.Instance[LocaleKeys.GameListHeaderPath],
+            ApplicationSort.Favorite => LocaleManager.Instance[LocaleKeys.CommonFavorite],
+            _ => string.Empty,
+        };
     }
 
-    public bool IsAscending
-    {
-        get => ConfigurationState.Instance.UI.IsAscendingOrder;
-        private set
-        {
-            ConfigurationState.Instance.UI.IsAscendingOrder.Value = value;
-
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(SortMode));
-            OnPropertyChanged(nameof(SortName));
-        }
-    }
+    [ObservableProperty]
+    public partial bool IsAscending { get; set; }
 
     public KeyGesture ShowUiKey
     {
@@ -936,38 +652,31 @@ internal class MainWindowViewModel : BaseModel
     public bool IsSortedByType => SortMode == ApplicationSort.FileType;
     public bool IsSortedBySize => SortMode == ApplicationSort.FileSize;
     public bool IsSortedByPath => SortMode == ApplicationSort.Path;
-    public bool IsGridSmall => ConfigurationState.Instance.UI.GridSize == 1;
-    public bool IsGridMedium => ConfigurationState.Instance.UI.GridSize == 2;
-    public bool IsGridLarge => ConfigurationState.Instance.UI.GridSize == 3;
-    public bool IsGridHuge => ConfigurationState.Instance.UI.GridSize == 4;
+    public bool IsGridSmall => GridSizeScale == 1;
+    public bool IsGridMedium => GridSizeScale == 2;
+    public bool IsGridLarge => GridSizeScale == 3;
+    public bool IsGridHuge => GridSizeScale == 4;
 
-    #endregion
-
-    #region PrivateMethods
-
-    private IComparer<ApplicationData> GetComparer()
+    private IComparer<ApplicationData> GetComparer() => SortMode switch
     {
-        return SortMode switch
-        {
 #pragma warning disable IDE0055 // Disable formatting
-            ApplicationSort.Title           => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.Name)
-                                                           : SortExpressionComparer<ApplicationData>.Descending(app => app.Name),
-            ApplicationSort.Developer       => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.Developer)
-                                                           : SortExpressionComparer<ApplicationData>.Descending(app => app.Developer),
-            ApplicationSort.LastPlayed      => new LastPlayedSortComparer(IsAscending),
-            ApplicationSort.TotalTimePlayed => new TimePlayedSortComparer(IsAscending),
-            ApplicationSort.FileType        => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.FileExtension)
-                                                           : SortExpressionComparer<ApplicationData>.Descending(app => app.FileExtension),
-            ApplicationSort.FileSize        => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.FileSize)
-                                                           : SortExpressionComparer<ApplicationData>.Descending(app => app.FileSize),
-            ApplicationSort.Path            => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.Path)
-                                                           : SortExpressionComparer<ApplicationData>.Descending(app => app.Path),
-            ApplicationSort.Favorite        => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => new AppListFavoriteComparable(app))
-                                                            : SortExpressionComparer<ApplicationData>.Descending(app => new AppListFavoriteComparable(app)),
-            _ => null,
+        ApplicationSort.Title           => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.Name)
+                                                        : SortExpressionComparer<ApplicationData>.Descending(app => app.Name),
+        ApplicationSort.Developer       => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.Developer)
+                                                        : SortExpressionComparer<ApplicationData>.Descending(app => app.Developer),
+        ApplicationSort.LastPlayed      => new LastPlayedSortComparer(IsAscending),
+        ApplicationSort.TotalTimePlayed => new TimePlayedSortComparer(IsAscending),
+        ApplicationSort.FileType        => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.FileExtension)
+                                                        : SortExpressionComparer<ApplicationData>.Descending(app => app.FileExtension),
+        ApplicationSort.FileSize        => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.FileSize)
+                                                        : SortExpressionComparer<ApplicationData>.Descending(app => app.FileSize),
+        ApplicationSort.Path            => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => app.Path)
+                                                        : SortExpressionComparer<ApplicationData>.Descending(app => app.Path),
+        ApplicationSort.Favorite        => IsAscending ? SortExpressionComparer<ApplicationData>.Ascending(app => new AppListFavoriteComparable(app))
+                                                        : SortExpressionComparer<ApplicationData>.Descending(app => new AppListFavoriteComparable(app)),
+        _ => throw new NotSupportedException($"The sort mode '{SortMode}' is not supported.")
 #pragma warning restore IDE0055
         };
-    }
 
     public void RefreshView()
     {
@@ -1258,10 +967,6 @@ internal class MainWindowViewModel : BaseModel
         _rendererWaitEvent.Set();
     }
 
-    #endregion
-
-    #region PublicMethods
-
     public void SetUiProgressHandlers(Switch emulationContext)
     {
         if (emulationContext.Processes.ActiveApplication.DiskCacheLoadState != null)
@@ -1274,19 +979,19 @@ internal class MainWindowViewModel : BaseModel
         emulationContext.Gpu.ShaderCacheStateChanged += ProgressHandler;
     }
 
-    public void LoadConfigurableHotKeys()
+    private void LoadConfigurableHotKeys(ConfigurationFileFormat config)
     {
-        if (AvaloniaKeyboardMappingHelper.TryGetAvaKey((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.ShowUI, out var showUiKey))
+        if (AvaloniaKeyboardMappingHelper.TryGetAvaKey((Key)config.Hotkeys.ShowUI, out var showUiKey))
         {
             ShowUiKey = new KeyGesture(showUiKey);
         }
 
-        if (AvaloniaKeyboardMappingHelper.TryGetAvaKey((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.Screenshot, out var screenshotKey))
+        if (AvaloniaKeyboardMappingHelper.TryGetAvaKey((Key)config.Hotkeys.Screenshot, out var screenshotKey))
         {
             ScreenshotKey = new KeyGesture(screenshotKey);
         }
 
-        if (AvaloniaKeyboardMappingHelper.TryGetAvaKey((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.Pause, out var pauseKey))
+        if (AvaloniaKeyboardMappingHelper.TryGetAvaKey((Key)config.Hotkeys.Pause, out var pauseKey))
         {
             PauseKey = new KeyGesture(pauseKey);
         }
@@ -1323,9 +1028,9 @@ internal class MainWindowViewModel : BaseModel
         Glyph = Glyph.Grid;
     }
 
-    public void SetAspectRatio(AspectRatio aspectRatio)
+    public void SetAspectRatio(AspectRatio value)
     {
-        ConfigurationState.Instance.Graphics.AspectRatio.Value = aspectRatio;
+        AppHost?.ChangeAspectRatio(value);
     }
 
     public async Task InstallFirmwareFromFile()
@@ -1389,11 +1094,16 @@ internal class MainWindowViewModel : BaseModel
         }
     }
 
-    public void ToggleDockMode()
+    [ObservableProperty]
+    public partial bool DockedMode { get; set; }
+
+    public void ToggleDockedMode()
     {
+        DockedMode = !DockedMode;
+
         if (IsGameRunning)
         {
-            ConfigurationState.Instance.System.EnableDockedMode.Value = !ConfigurationState.Instance.System.EnableDockedMode.Value;
+            AppHost?.Device.System.ChangeDockedModeState(DockedMode);
         }
     }
 
@@ -1414,11 +1124,6 @@ internal class MainWindowViewModel : BaseModel
     public void ChangeLanguage(object languageCode)
     {
         LocaleManager.Instance.LoadLanguage((string)languageCode);
-
-        if (!IsDesignMode)
-        {
-            ConfigurationState.Instance.UI.LanguageCode.Value = (string)languageCode;
-        }
     }
 
     public async Task ManageProfiles()
@@ -1523,13 +1228,11 @@ internal class MainWindowViewModel : BaseModel
         var registrar = ApplicationServices.GetRequiredService<IGameConfigurationManager>();
         registrar.ApplyGameConfig(application.IdString);
 
-        await PerformanceCheckAsync();
-
-        SelectedIcon ??= ApplicationLibrary.GetApplicationIcon(application.Path, ConfigurationState.Instance.System.Language, application.Id);
+        SelectedIcon ??= ApplicationLibrary.GetApplicationIcon(application.Path, Options.CurrentValue.SystemLanguage, application.Id);
 
         PrepareLoadScreen();
 
-        RendererHostControl = new RendererHost();
+        RendererHostControl = new RendererHost(Options);
 
         AppHost = new EmulationHost(
             RendererHostControl,
@@ -1672,45 +1375,4 @@ internal class MainWindowViewModel : BaseModel
 
         IsFullScreen = WindowState == WindowState.FullScreen;
     }
-
-    private static async Task PerformanceCheckAsync()
-    {
-        if (ConfigurationState.Instance.Logger.EnableTrace.Value)
-        {
-            string mainMessage = LocaleManager.Instance[LocaleKeys.DialogPerformanceCheckLoggingEnabledMessage];
-            string secondaryMessage = LocaleManager.Instance[LocaleKeys.DialogPerformanceCheckLoggingEnabledConfirmMessage];
-
-            UserResult result = await ContentDialogHelper.CreateConfirmationDialog(
-                mainMessage,
-                secondaryMessage,
-                LocaleManager.Instance[LocaleKeys.InputDialogYes],
-                LocaleManager.Instance[LocaleKeys.InputDialogNo],
-                LocaleManager.Instance[LocaleKeys.HyjinxConfirm]);
-
-            if (result == UserResult.Yes)
-            {
-                ConfigurationState.Instance.Logger.EnableTrace.Value = false;
-            }
-        }
-
-        if (!string.IsNullOrWhiteSpace(ConfigurationState.Instance.Graphics.ShadersDumpPath.Value))
-        {
-            string mainMessage = LocaleManager.Instance[LocaleKeys.DialogPerformanceCheckShaderDumpEnabledMessage];
-            string secondaryMessage = LocaleManager.Instance[LocaleKeys.DialogPerformanceCheckShaderDumpEnabledConfirmMessage];
-
-            UserResult result = await ContentDialogHelper.CreateConfirmationDialog(
-                mainMessage,
-                secondaryMessage,
-                LocaleManager.Instance[LocaleKeys.InputDialogYes],
-                LocaleManager.Instance[LocaleKeys.InputDialogNo],
-                LocaleManager.Instance[LocaleKeys.HyjinxConfirm]);
-
-            if (result == UserResult.Yes)
-            {
-                ConfigurationState.Instance.Graphics.ShadersDumpPath.Value = "";
-            }
-        }
-    }
-
-    #endregion
 }

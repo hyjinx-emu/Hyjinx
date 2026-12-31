@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Hyjinx.Ava.Configuration;
+using Hyjinx.Ava.Configuration.UI;
 using Hyjinx.Ava.Emulation;
 using Hyjinx.Ava.Emulation.Library;
 using Hyjinx.Ava.UI.Helpers;
@@ -27,13 +28,21 @@ internal partial class MainMenuBarView : UserControl
     public MainMenuBarView()
     {
         InitializeComponent();
-
-        ToggleFileTypesMenuItem.ItemsSource = GenerateToggleFileTypeItems();
-        ChangeLanguageMenuItem.ItemsSource = GenerateLanguageMenuItems();
     }
 
     private CheckBox[] GenerateToggleFileTypeItems()
     {
+        static bool GetConfigValue(FileTypes type, ShownFileTypes config) => type switch
+        {
+            FileTypes.NSP => config.NSP,
+            FileTypes.PFS0 => config.PFS0,
+            FileTypes.XCI => config.XCI,
+            FileTypes.NCA => config.NCA,
+            FileTypes.NRO => config.NRO,
+            FileTypes.NSO => config.NSO,
+            _ => throw new NotSupportedException($"The value '{type}' is not supported.")
+        };
+
         List<CheckBox> checkBoxes = new();
 
         foreach (var item in Enum.GetValues(typeof(FileTypes)))
@@ -42,7 +51,7 @@ internal partial class MainMenuBarView : UserControl
             checkBoxes.Add(new CheckBox
             {
                 Content = $".{fileName}",
-                IsChecked = ((FileTypes)item).GetConfigValue(ConfigurationState.Instance.UI.ShownFileTypes),
+                IsChecked = GetConfigValue((FileTypes)item, ViewModel.Options.CurrentValue.ShownFileTypes),
                 Command = MiniCommand.Create(() => Window.ToggleFileType(fileName)),
             });
         }
@@ -98,6 +107,9 @@ internal partial class MainMenuBarView : UserControl
 
         ViewModel = Window.ViewModel;
         DataContext = ViewModel;
+
+        ToggleFileTypesMenuItem.ItemsSource = GenerateToggleFileTypeItems();
+        ChangeLanguageMenuItem.ItemsSource = GenerateLanguageMenuItems();
     }
 
     private async void StopEmulation_Click(object sender, RoutedEventArgs e)
@@ -122,8 +134,6 @@ internal partial class MainMenuBarView : UserControl
         await Window.SettingsWindow.ShowDialog(Window);
 
         Window.SettingsWindow = null;
-
-        ViewModel.LoadConfigurableHotKeys();
     }
 
     public async void OpenMiiApplet(object sender, RoutedEventArgs e)

@@ -1,23 +1,21 @@
-using Avalonia.Controls;
-using Hyjinx.Ava.Configuration;
 using Hyjinx.Ava.Emulation;
-using Hyjinx.Ava.Modules;
 using Hyjinx.Ava.UI.ViewModels;
 using Hyjinx.Common;
 using Hyjinx.HLE.Utilities;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Globalization;
 
 namespace Hyjinx.Ava.Localization;
 
 internal class LocaleManager : BaseModel
 {
+    /// <summary>
+    /// Defines the default language code.
+    /// </summary>
     private const string DefaultLanguageCode = "en_US";
 
     private readonly Dictionary<LocaleKeys, string> _localeStrings;
-    private Dictionary<LocaleKeys, string> _localeDefaultStrings;
     private readonly ConcurrentDictionary<LocaleKeys, object[]> _dynamicValues;
 
     public static LocaleManager Instance { get; } = new();
@@ -26,25 +24,9 @@ internal class LocaleManager : BaseModel
     public LocaleManager()
     {
         _localeStrings = new Dictionary<LocaleKeys, string>();
-        _localeDefaultStrings = new Dictionary<LocaleKeys, string>();
         _dynamicValues = new ConcurrentDictionary<LocaleKeys, object[]>();
 
-        Load();
-    }
-
-    private void Load()
-    {
-        var localeLanguageCode = !string.IsNullOrEmpty(ConfigurationState.Instance.UI.LanguageCode.Value) ?
-            ConfigurationState.Instance.UI.LanguageCode.Value : CultureInfo.CurrentCulture.Name.Replace('-', '_');
-
-        // Load en_US as default, if the target language translation is missing or incomplete.
-        LoadDefaultLanguage();
-        LoadLanguage(localeLanguageCode);
-
-        if (!Design.IsDesignMode)
-        {
-            ConfigurationState.Instance.UI.LanguageCode.Value = CurrentLanguage;
-        }
+        LoadLanguage(DefaultLanguageCode);
     }
 
     public string this[LocaleKeys key]
@@ -52,7 +34,7 @@ internal class LocaleManager : BaseModel
         get
         {
             // Check if the locale contains the key.
-            if (_localeStrings.TryGetValue(key, out string value))
+            if (_localeStrings.TryGetValue(key, out string? value))
             {
                 // Check if the localized string needs to be formatted.
                 if (_dynamicValues.TryGetValue(key, out var dynamicValue))
@@ -63,29 +45,12 @@ internal class LocaleManager : BaseModel
                     }
                     catch (Exception)
                     {
-                        // If formatting failed use the default text instead.
-                        if (_localeDefaultStrings.TryGetValue(key, out value))
-                        {
-                            try
-                            {
-                                return string.Format(value, dynamicValue);
-                            }
-                            catch (Exception)
-                            {
-                                // If formatting the default text failed return the key.
-                                return key.ToString();
-                            }
-                        }
+                        // If formatting the default text failed return the key.
+                        return key.ToString();
                     }
                 }
 
                 return value;
-            }
-
-            // If the locale doesn't contain the key return the default one.
-            if (_localeDefaultStrings.TryGetValue(key, out string defaultValue))
-            {
-                return defaultValue;
             }
 
             // If the locale text doesn't exist return the key.
@@ -117,11 +82,6 @@ internal class LocaleManager : BaseModel
         return this[key];
     }
 
-    private void LoadDefaultLanguage()
-    {
-        _localeDefaultStrings = LoadJsonLanguage(DefaultLanguageCode);
-    }
-
     /// <summary>
     /// Gets the current language.
     /// </summary>
@@ -132,13 +92,10 @@ internal class LocaleManager : BaseModel
         var locale = LoadJsonLanguage(languageCode);
         if (locale == null)
         {
-            CurrentLanguage = DefaultLanguageCode;
-            locale = _localeDefaultStrings;
+            throw new NotSupportedException($"The language code '{languageCode}' is not supported.");
         }
-        else
-        {
-            CurrentLanguage = languageCode;
-        }
+
+        CurrentLanguage = languageCode;
 
         foreach (var item in locale)
         {
@@ -146,15 +103,14 @@ internal class LocaleManager : BaseModel
         }
 
         OnPropertyChanged("Item");
-
         LocaleChanged?.Invoke();
     }
 
-    private static Dictionary<LocaleKeys, string> LoadJsonLanguage(string languageCode)
+    private static Dictionary<LocaleKeys, string>? LoadJsonLanguage(string languageCode)
     {
         var localeStrings = new Dictionary<LocaleKeys, string>();
-        string languageJson = EmbeddedResources.ReadAllText($"Hyjinx/Ava/Assets/Locales/{languageCode}.json");
 
+        string languageJson = EmbeddedResources.ReadAllText($"Hyjinx/Ava/Assets/Locales/{languageCode}.json");
         if (languageJson == null)
         {
             // We were unable to find file for that language code.

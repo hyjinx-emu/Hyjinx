@@ -1,92 +1,30 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace Hyjinx.Ava.UI.ViewModels.Input;
 
-public class MotionInputViewModel : BaseModel
+public partial class MotionInputViewModel : BaseModel
 {
-    private int _slot;
-    public int Slot
-    {
-        get => _slot;
-        set
-        {
-            _slot = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial int Slot { get; set; }
 
-    private int _altSlot;
-    public int AltSlot
-    {
-        get => _altSlot;
-        set
-        {
-            _altSlot = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial int AltSlot { get; set; }
 
-    private string _dsuServerHost;
-    public string DsuServerHost
-    {
-        get => _dsuServerHost;
-        set
-        {
-            _dsuServerHost = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial string DsuServerHost { get; set; }
 
-    private int _dsuServerPort;
-    public int DsuServerPort
-    {
-        get => _dsuServerPort;
-        set
-        {
-            _dsuServerPort = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial int DsuServerPort { get; set; }
 
-    private bool _mirrorInput;
-    public bool MirrorInput
-    {
-        get => _mirrorInput;
-        set
-        {
-            _mirrorInput = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial bool MirrorInput { get; set; }
 
-    private int _sensitivity;
-    public int Sensitivity
-    {
-        get => _sensitivity;
-        set
-        {
-            _sensitivity = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial int Sensitivity { get; set; }
 
-    private double _gryoDeadzone;
-    public double GyroDeadzone
-    {
-        get => _gryoDeadzone;
-        set
-        {
-            _gryoDeadzone = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial double GyroDeadzone { get; set; }
 
-    private bool _enableCemuHookMotion;
-    public bool EnableCemuHookMotion
-    {
-        get => _enableCemuHookMotion;
-        set
-        {
-            _enableCemuHookMotion = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial bool EnableCemuHookMotion { get; set; }
 }

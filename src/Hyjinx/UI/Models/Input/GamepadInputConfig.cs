@@ -486,7 +486,7 @@ public class GamepadInputConfig : BaseModel
         }
     }
 
-    public InputConfig GetConfig()
+    public StandardControllerInputConfig GetConfig()
     {
         var config = new StandardControllerInputConfig
         {

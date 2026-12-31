@@ -10,12 +10,13 @@ using Hyjinx.Extensions.Abstractions.Events;
 using Hyjinx.Logging.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System;
 using System.Reflection;
 
 namespace Hyjinx.Ava;
 
-internal partial class Program(ILogger<Program> logger, IServiceProvider applicationServices)
+internal partial class Program(IOptions<ConfigurationFileFormat> options, ILogger<Program> logger, IServiceProvider applicationServices)
 {
     /// <summary>
     /// Identifies the version of the application.
@@ -67,6 +68,7 @@ internal partial class Program(ILogger<Program> logger, IServiceProvider applica
         }
 
         return new Program(
+            applicationServices.GetRequiredService<IOptions<ConfigurationFileFormat>>(),
             applicationServices.GetRequiredService<ILogger<Program>>(),
             applicationServices);
     }
@@ -107,14 +109,14 @@ internal partial class Program(ILogger<Program> logger, IServiceProvider applica
                 EnableMultiTouch = true,
                 EnableIme = true,
                 EnableInputFocusProxy = Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") == "gamescope",
-                RenderingMode = ConfigurationState.Instance.EnableHardwareAcceleration.Value ?
+                RenderingMode = options.Value.EnableHardwareAcceleration ?
                     new[] { X11RenderingMode.Glx, X11RenderingMode.Software } :
                     new[] { X11RenderingMode.Software },
             })
             .With(new Win32PlatformOptions
             {
                 WinUICompositionBackdropCornerRadius = 8.0f,
-                RenderingMode = ConfigurationState.Instance.EnableHardwareAcceleration.Value ?
+                RenderingMode = options.Value.EnableHardwareAcceleration ?
                     new[] { Win32RenderingMode.AngleEgl, Win32RenderingMode.Software } :
                     new[] { Win32RenderingMode.Software },
             })

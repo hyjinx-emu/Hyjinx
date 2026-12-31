@@ -21,6 +21,7 @@ using LibHac.Ns;
 using LibHac.Tools.FsSystem;
 using LibHac.Tools.FsSystem.NcaUtils;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -47,6 +48,8 @@ public class TitleUpdateViewModel : BaseModel
     private static readonly TitleUpdateMetadataJsonSerializerContext _serializerContext = new(JsonHelper.GetDefaultSerializerOptions());
     private static readonly ILogger<TitleUpdateViewModel> _logger =
         Logger.DefaultLoggerFactory.CreateLogger<TitleUpdateViewModel>();
+
+    private readonly IOptionsMonitor<ConfigurationFileFormat> _options;
 
     public AvaloniaList<TitleUpdateModel> TitleUpdates
     {
@@ -78,12 +81,12 @@ public class TitleUpdateViewModel : BaseModel
         }
     }
 
-    public IStorageProvider StorageProvider;
+    public IStorageProvider StorageProvider { get; private set; }
 
-    public TitleUpdateViewModel(VirtualFileSystem virtualFileSystem, ApplicationData applicationData)
+    public TitleUpdateViewModel(IOptionsMonitor<ConfigurationFileFormat> options, VirtualFileSystem virtualFileSystem, ApplicationData applicationData)
     {
+        _options = options;
         VirtualFileSystem = virtualFileSystem;
-
         ApplicationData = applicationData;
 
         if (Application.Current.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -165,7 +168,7 @@ public class TitleUpdateViewModel : BaseModel
             return;
         }
 
-        IntegrityCheckLevel checkLevel = ConfigurationState.Instance.System.EnableFsIntegrityChecks
+        IntegrityCheckLevel checkLevel = _options.CurrentValue.EnableFsIntegrityChecks
             ? IntegrityCheckLevel.ErrorOnInvalid
             : IntegrityCheckLevel.None;
 

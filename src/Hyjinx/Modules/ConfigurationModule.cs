@@ -1,11 +1,12 @@
 using Hyjinx.Ava.Configuration;
+using Hyjinx.Ava.Configuration.UI;
 using Hyjinx.Common.Configuration;
+using Hyjinx.Common.Configuration.Hid;
 using Hyjinx.Extensions.Abstractions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
-using Microsoft.Extensions.Options;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
@@ -31,34 +32,30 @@ internal class ConfigurationModule : IModule
         ConfigurationManager.ApplyUserConfig();
 
         services.AddSingleton<IGameConfigurationManager>(ConfigurationManager);
+        services.AddSingleton<IProfileConfigurationManager>(ConfigurationManager);
 
         // Attach the configuration and bind the object.
         var config = ConfigurationManager.GetConfiguration();
         services.AddSingleton(config);
         services.AddOptions<ConfigurationFileFormat>().Bind(config);
 
-        // Add the configuration state initializer.
-        services.AddTransient<ISupportInitialization, ConfigurationStateInitializer>();
-    }
-
-    /// <summary>
-    /// A mechanism to initialize the legacy configuration state object.
-    /// </summary>
-    /// <param name="opts">The configuration file options.</param>
-    internal class ConfigurationStateInitializer(IOptionsMonitor<ConfigurationFileFormat> opts) : ISupportInitialization
-    {
-        public void Initialize()
-        {
-            ConfigurationState.Instance.Initialize(opts);
-        }
+        // Register all the options types.
+        services.AddOptions<GuiColumns>().Bind(config.GetSection(nameof(ConfigurationFileFormat.GuiColumns)));
+        services.AddOptions<ColumnSort>().Bind(config.GetSection(nameof(ConfigurationFileFormat.ColumnSort)));
+        services.AddOptions<ShownFileTypes>().Bind(config.GetSection(nameof(ConfigurationFileFormat.ShownFileTypes)));
+        services.AddOptions<WindowStartup>().Bind(config.GetSection(nameof(ConfigurationFileFormat.WindowStartup)));
+        services.AddOptions<KeyboardHotkeys>().Bind(config.GetSection(nameof(ConfigurationFileFormat.Hotkeys)));
+        services.AddOptions<InputOptions>().Bind(config.GetSection(nameof(ProfileFileFormat.InputOptions)));
     }
 
     /// <summary>
     /// A manager for handling application configuration files being applied during execution.
     /// </summary>
-    internal sealed class ApplicationConfigurationManager : IGameConfigurationManager, IDisposable
+    internal sealed class ApplicationConfigurationManager : IProfileConfigurationManager, IGameConfigurationManager, IDisposable
     {
         private readonly ConfigurationManager _configManager;
+
+        private string? _currentProfileConfig;
         private string? _currentGameConfig;
 
         public ApplicationConfigurationManager() : this(new()) { }
@@ -105,7 +102,7 @@ internal class ConfigurationModule : IModule
                     throw new FileNotFoundException($"The user config file '{userConfigFile}' does not exist.", userConfigFile);
                 }
 
-                new ConfigurationFileFormat().SaveConfig(userConfigFile);
+                new ConfigurationFileFormat().Save(userConfigFile);
             }
 
             _configManager.AddJsonFile(userConfigFile, false, true);
@@ -127,6 +124,49 @@ internal class ConfigurationModule : IModule
             {
                 _configManager.Sources.Remove(existing);
                 _currentGameConfig = null;
+            }
+        }
+
+        public void ApplyProfileConfig(string profileName)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(profileName);
+
+            GuardProfileConfigMustNotAlreadyBeActive();
+
+            string profileConfigName = AppDataManager.GetProfileConfigPath(profileName);
+            if (!File.Exists(profileConfigName))
+            {
+                throw new FileNotFoundException($"The profile config file '{profileConfigName}' does not exist.", profileConfigName);
+            }
+
+            _configManager.AddJsonFile(profileConfigName, false, true);
+            _currentProfileConfig = profileConfigName;
+        }
+
+        private void GuardProfileConfigMustNotAlreadyBeActive()
+        {
+            if (_currentProfileConfig != null)
+            {
+                throw new InvalidOperationException("The profile configuration has already been set.");
+            }
+        }
+
+        public void ClearProfileConfig()
+        {
+            if (string.IsNullOrEmpty(_currentProfileConfig))
+            {
+                return;
+            }
+
+            var current = new FileInfo(_currentProfileConfig);
+            var existing = _configManager.Sources.OfType<JsonConfigurationSource>().SingleOrDefault(o =>
+                string.Equals(o.Path, current.Name, StringComparison.CurrentCultureIgnoreCase) &&
+                string.Equals(Path.TrimEndingDirectorySeparator(((PhysicalFileProvider)o.FileProvider!)?.Root!), current.Directory!.FullName, StringComparison.CurrentCultureIgnoreCase));
+
+            if (existing != null)
+            {
+                _configManager.Sources.Remove(existing);
+                _currentProfileConfig = null;
             }
         }
 

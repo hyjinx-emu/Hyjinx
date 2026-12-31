@@ -5,6 +5,7 @@
     xmlns:locale="clr-namespace:Hyjinx.Ava.Localization"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:c="clr-namespace:Avalonia.Collections;assembly=Avalonia.Base"
     xmlns:models="clr-namespace:Hyjinx.Ava.UI.Models"
     xmlns:views="clr-namespace:Hyjinx.Ava.UI.Views.Input"
     xmlns:viewModels="clr-namespace:Hyjinx.Ava.UI.ViewModels.Input"
@@ -62,14 +63,9 @@
                         Name="PlayerIndexBox"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
-                        SelectionChanged="PlayerIndexBox_OnSelectionChanged"
-                        ItemsSource="{Binding PlayerIndexes}"
-                        SelectedIndex="{Binding PlayerId}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Name}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
+                        ItemsSource="{Binding Players}"
+                        DisplayMemberBinding="{Binding Player.Name}"
+                        SelectedValue="{Binding SelectedPlayer}">
                     </ComboBox>
                 </Grid>
                 <!-- Profile Selection -->
@@ -97,9 +93,9 @@
                         Name="ProfileBox"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
-                        SelectedIndex="0"
+                        SelectedItem="{Binding ProfileName, Mode=TwoWay}"
                         ItemsSource="{Binding ProfilesList}"
-                        Text="{Binding ProfileName, Mode=TwoWay}" />
+                        TextSubmitted="ProfileBox_TextSubmitted" />
                     <Button
                         Grid.Column="2"
                         MinWidth="0"
@@ -117,6 +113,7 @@
                             MinWidth="0"
                             Margin="5,0,0,0"
                             VerticalAlignment="Center"
+                            IsEnabled="{Binding CanSaveProfile}"
                             ToolTip.Tip="{locale:Locale ControllerSettingsSaveProfileToolTip}"
                             Command="{Binding SaveProfile}">
                         <ui:SymbolIcon
@@ -129,6 +126,7 @@
                             MinWidth="0"
                             Margin="5,0,0,0"
                             VerticalAlignment="Center"
+                            IsEnabled="{Binding CanRemoveProfile}"
                             ToolTip.Tip="{locale:Locale ControllerSettingsRemoveProfileToolTip}"
                             Command="{Binding RemoveProfile}">
                         <ui:SymbolIcon
@@ -167,8 +165,9 @@
                         Name="DeviceBox"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
-                        ItemsSource="{Binding DeviceList}"
-                        SelectedIndex="{Binding Device}" />
+                        ItemsSource="{Binding Devices}"
+                        DisplayMemberBinding="{Binding Name}"
+                        SelectedItem="{Binding Device}" />
                     <Button
                         Grid.Column="2"
                         MinWidth="0"
@@ -201,17 +200,12 @@
                         Grid.Column="1"
                         HorizontalAlignment="Stretch"
                         ItemsSource="{Binding Controllers}"
-                        SelectedIndex="{Binding Controller}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate DataType="models:ControllerModel">
-                                <TextBlock Text="{Binding Name}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                        DisplayMemberBinding="{Binding Name}"
+                        SelectedItem="{Binding Controller}" />
                 </Grid>
             </Grid>
         </StackPanel>
-        <ContentControl Content="{Binding ConfigViewModel}" IsVisible="{Binding ShowSettings}">
+        <ContentControl Content="{Binding SelectedPlayer.ConfigViewModel}" IsVisible="{Binding ShowSettings}">
             <ContentControl.DataTemplates>
                 <DataTemplate DataType="viewModels:ControllerInputViewModel">
                     <views:ControllerInputView />

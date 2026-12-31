@@ -11,14 +11,12 @@ using Hyjinx.Ava.Emulation.Helper;
 using Hyjinx.Ava.Emulation.Input;
 using Hyjinx.Ava.Emulation.Library;
 using Hyjinx.Ava.Localization;
-using Hyjinx.Ava.Modules;
 using Hyjinx.Ava.UI.Applet;
 using Hyjinx.Ava.UI.Helpers;
 using Hyjinx.Ava.UI.Messaging;
 using Hyjinx.Ava.UI.ViewModels;
 using Hyjinx.Common.Configuration;
 using Hyjinx.Extensions.Abstractions.Events;
-using Hyjinx.Graphics.Gpu;
 using Hyjinx.HLE.FileSystem;
 using Hyjinx.HLE.HOS;
 using Hyjinx.HLE.HOS.Services.Account.Acc;
@@ -62,7 +60,7 @@ internal partial class MainWindow : StyleableWindow
 
     public MainWindowViewModel ViewModel { get; private set; }
 
-    public SettingsWindow SettingsWindow { get; set; }
+    public SettingsWindow? SettingsWindow { get; set; }
 
     public ApplicationLibrary ApplicationLibrary { get; set; }
 
@@ -226,14 +224,10 @@ internal partial class MainWindow : StyleableWindow
         LibHacHorizonManager.InitializeBcatServer();
         LibHacHorizonManager.InitializeSystemClients();
 
-        IntegrityCheckLevel checkLevel = ConfigurationState.Instance.System.EnableFsIntegrityChecks
-            ? IntegrityCheckLevel.ErrorOnInvalid
-            : IntegrityCheckLevel.None;
+        IntegrityCheckLevel checkLevel = ViewModel.Options.CurrentValue.EnableFsIntegrityChecks ?
+            IntegrityCheckLevel.ErrorOnInvalid : IntegrityCheckLevel.None;
 
-        ApplicationLibrary = new ApplicationLibrary(VirtualFileSystem, checkLevel)
-        {
-            DesiredLanguage = ConfigurationState.Instance.System.Language,
-        };
+        ApplicationLibrary = new ApplicationLibrary(ViewModel.Options, VirtualFileSystem, checkLevel);
 
         // Save data created before we supported extra data in directory save data will not work properly if
         // given empty extra data. Luckily some of that extra data can be created using the data from the
@@ -391,7 +385,7 @@ internal partial class MainWindow : StyleableWindow
 
     private void SetWindowSizePosition()
     {
-        if (!ConfigurationState.Instance.RememberWindowState)
+        if (!ViewModel.Options.CurrentValue.RememberWindowState)
         {
             ViewModel.WindowHeight = (720 + StatusBarHeight + MenuBarHeight) * Program.WindowScaleFactor;
             ViewModel.WindowWidth = 1280 * Program.WindowScaleFactor;
@@ -402,13 +396,13 @@ internal partial class MainWindow : StyleableWindow
             return;
         }
 
-        PixelPoint savedPoint = new(ConfigurationState.Instance.UI.WindowStartup.WindowPositionX,
-                                    ConfigurationState.Instance.UI.WindowStartup.WindowPositionY);
+        PixelPoint savedPoint = new(ViewModel.Options.CurrentValue.WindowStartup.WindowPositionX,
+                                    ViewModel.Options.CurrentValue.WindowStartup.WindowPositionY);
 
-        ViewModel.WindowHeight = ConfigurationState.Instance.UI.WindowStartup.WindowSizeHeight * Program.WindowScaleFactor;
-        ViewModel.WindowWidth = ConfigurationState.Instance.UI.WindowStartup.WindowSizeWidth * Program.WindowScaleFactor;
+        ViewModel.WindowHeight = ViewModel.Options.CurrentValue.WindowStartup.WindowSizeHeight * Program.WindowScaleFactor;
+        ViewModel.WindowWidth = ViewModel.Options.CurrentValue.WindowStartup.WindowSizeWidth * Program.WindowScaleFactor;
 
-        ViewModel.WindowState = ConfigurationState.Instance.UI.WindowStartup.WindowMaximized.Value ? WindowState.Maximized : WindowState.Normal;
+        ViewModel.WindowState = ViewModel.Options.CurrentValue.WindowStartup.WindowMaximized ? WindowState.Maximized : WindowState.Normal;
 
         if (CheckScreenBounds(savedPoint))
         {
@@ -440,7 +434,7 @@ internal partial class MainWindow : StyleableWindow
     {
         // Read the user config file.
         var userConfigFile = AppDataManager.GetUserConfigPath();
-        ConfigurationFileFormat config = ConfigurationFileFormat.Load(userConfigFile);
+        ConfigurationFileFormat config = ConfigurationFileFormat.Read(userConfigFile);
 
         // Persist the settings we want upon close.
         config.LanguageCode = LocaleManager.Instance.CurrentLanguage;
@@ -451,6 +445,7 @@ internal partial class MainWindow : StyleableWindow
         config.ApplicationSort = (int)ViewModel.SortMode;
         config.GridSize = ViewModel.GridSizeScale;
         config.IsAscendingOrder = ViewModel.IsAscending;
+        config.DockedMode = ViewModel.DockedMode;
 
         if (WindowState == WindowState.Maximized)
         {
@@ -465,15 +460,10 @@ internal partial class MainWindow : StyleableWindow
             config.WindowStartup.WindowPositionY = Position.Y;
         }
 
-        config.ShownFileTypes.NSP = ConfigurationState.Instance.UI.ShownFileTypes.NSP.Value;
-        config.ShownFileTypes.PFS0 = ConfigurationState.Instance.UI.ShownFileTypes.PFS0.Value;
-        config.ShownFileTypes.XCI = ConfigurationState.Instance.UI.ShownFileTypes.XCI.Value;
-        config.ShownFileTypes.NCA = ConfigurationState.Instance.UI.ShownFileTypes.NCA.Value;
-        config.ShownFileTypes.NRO = ConfigurationState.Instance.UI.ShownFileTypes.NRO.Value;
-        config.ShownFileTypes.NSO = ConfigurationState.Instance.UI.ShownFileTypes.NSO.Value;
+        config.ShownFileTypes = ViewModel.ShownFileTypes;
 
         // Persist the changes to disk.
-        config.SaveConfig(userConfigFile);
+        config.Save(userConfigFile);
     }
 
     protected override void OnOpened(EventArgs e)
@@ -534,18 +524,6 @@ internal partial class MainWindow : StyleableWindow
         }
     }
 
-    public static void UpdateGraphicsConfig()
-    {
-#pragma warning disable IDE0055 // Disable formatting
-        GraphicsConfig.ResScale                   = ConfigurationState.Instance.Graphics.ResScale == -1 ? ConfigurationState.Instance.Graphics.ResScaleCustom : ConfigurationState.Instance.Graphics.ResScale;
-        GraphicsConfig.MaxAnisotropy              = ConfigurationState.Instance.Graphics.MaxAnisotropy;
-        GraphicsConfig.ShadersDumpPath            = ConfigurationState.Instance.Graphics.ShadersDumpPath;
-        GraphicsConfig.EnableShaderCache          = ConfigurationState.Instance.Graphics.EnableShaderCache;
-        GraphicsConfig.EnableTextureRecompression = ConfigurationState.Instance.Graphics.EnableTextureRecompression;
-        GraphicsConfig.EnableMacroHLE             = ConfigurationState.Instance.Graphics.EnableMacroHLE;
-#pragma warning restore IDE0055
-    }
-
     private void VolumeStatus_CheckedChanged(object sender, RoutedEventArgs e)
     {
         var volumeSplitButton = sender as ToggleSplitButton;
@@ -567,7 +545,7 @@ internal partial class MainWindow : StyleableWindow
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        if (!ViewModel.IsClosing && ViewModel.AppHost != null && ConfigurationState.Instance.ShowConfirmExit)
+        if (!ViewModel.IsClosing && ViewModel.AppHost != null && ViewModel.Options.CurrentValue.ShowConfirmExit)
         {
             e.Cancel = true;
 
@@ -599,7 +577,7 @@ internal partial class MainWindow : StyleableWindow
             return;
         }
 
-        if (ConfigurationState.Instance.RememberWindowState)
+        if (ViewModel.Options.CurrentValue.RememberWindowState)
         {
             SaveWindowSizePosition();
         }
@@ -646,15 +624,13 @@ internal partial class MainWindow : StyleableWindow
     {
         _ = fileType switch
         {
-#pragma warning disable IDE0055 // Disable formatting
-            "NSP"  => ConfigurationState.Instance.UI.ShownFileTypes.NSP.Value  = !ConfigurationState.Instance.UI.ShownFileTypes.NSP,
-            "PFS0" => ConfigurationState.Instance.UI.ShownFileTypes.PFS0.Value = !ConfigurationState.Instance.UI.ShownFileTypes.PFS0,
-            "XCI"  => ConfigurationState.Instance.UI.ShownFileTypes.XCI.Value  = !ConfigurationState.Instance.UI.ShownFileTypes.XCI,
-            "NCA"  => ConfigurationState.Instance.UI.ShownFileTypes.NCA.Value  = !ConfigurationState.Instance.UI.ShownFileTypes.NCA,
-            "NRO"  => ConfigurationState.Instance.UI.ShownFileTypes.NRO.Value  = !ConfigurationState.Instance.UI.ShownFileTypes.NRO,
-            "NSO"  => ConfigurationState.Instance.UI.ShownFileTypes.NSO.Value  = !ConfigurationState.Instance.UI.ShownFileTypes.NSO,
-            _  => throw new ArgumentOutOfRangeException(fileType),
-#pragma warning restore IDE0055
+            "NSP" => ViewModel.ShownFileTypes.NSP = !ViewModel.ShownFileTypes.NSP,
+            "PFS0" => ViewModel.ShownFileTypes.PFS0 = !ViewModel.ShownFileTypes.PFS0,
+            "XCI" => ViewModel.ShownFileTypes.XCI = !ViewModel.ShownFileTypes.XCI,
+            "NCA" => ViewModel.ShownFileTypes.NCA = !ViewModel.ShownFileTypes.NCA,
+            "NRO" => ViewModel.ShownFileTypes.NRO = !ViewModel.ShownFileTypes.NRO,
+            "NSO" => ViewModel.ShownFileTypes.NSO = !ViewModel.ShownFileTypes.NSO,
+            _ => throw new NotSupportedException($"The file type '{fileType}' is not supported.")
         };
 
         LoadApplications();
@@ -671,15 +647,14 @@ internal partial class MainWindow : StyleableWindow
 
         Thread applicationLibraryThread = new(() =>
         {
-            ApplicationLibrary.DesiredLanguage = ConfigurationState.Instance.System.Language;
-            ApplicationLibrary.LoadApplications(ConfigurationState.Instance.UI.GameDirs);
-
+            ApplicationLibrary.LoadApplications(ViewModel.Options.CurrentValue.GameDirs);
             _isLoading = false;
         })
         {
             Name = "GUI.ApplicationLibraryThread",
             IsBackground = true,
         };
+
         applicationLibraryThread.Start();
     }
 }

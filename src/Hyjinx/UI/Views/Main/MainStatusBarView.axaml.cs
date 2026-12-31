@@ -42,13 +42,18 @@ internal partial class MainStatusBarView : UserControl
 
     private void DockedStatus_PointerReleased(object sender, PointerReleasedEventArgs e)
     {
-        ConfigurationState.Instance.System.EnableDockedMode.Value = !ConfigurationState.Instance.System.EnableDockedMode.Value;
+        Window.ViewModel.ToggleDockedMode();
+
+        Logger.DefaultLogger.LogInformation(new EventId((int)LogClass.Application, nameof(LogClass.Application)),
+            "Docked mode toggled to: {EnableDockedMode}", Window.ViewModel.DockedMode ? "On" : "Off");
     }
 
     private void AspectRatioStatus_OnClick(object sender, RoutedEventArgs e)
     {
-        AspectRatio aspectRatio = ConfigurationState.Instance.Graphics.AspectRatio.Value;
-        ConfigurationState.Instance.Graphics.AspectRatio.Value = (int)aspectRatio + 1 > Enum.GetNames(typeof(AspectRatio)).Length - 1 ? AspectRatio.Fixed4x3 : aspectRatio + 1;
+        AspectRatio aspectRatio = Window.ViewModel.AppHost?.Device.Configuration.AspectRatio ?? Window.ViewModel.Options.CurrentValue.AspectRatio;
+        var nextValue = (int)aspectRatio + 1 > Enum.GetNames(typeof(AspectRatio)).Length - 1 ? AspectRatio.Fixed4x3 : aspectRatio + 1;
+
+        Window.ViewModel.SetAspectRatio(nextValue);
     }
 
     private void Refresh_OnClick(object sender, RoutedEventArgs e)

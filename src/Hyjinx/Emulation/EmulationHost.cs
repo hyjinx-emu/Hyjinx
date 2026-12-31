@@ -118,9 +118,7 @@ internal class EmulationHost
         ForceChangeCursor
     };
 
-    private CursorStates _cursorState = !ConfigurationState.Instance.Hid.EnableMouse.Value ?
-        CursorStates.CursorIsVisible : CursorStates.CursorIsHidden;
-
+    private CursorStates _cursorState;
     private bool _isStopped;
     private bool _isActive;
     private bool _renderingStarted;
@@ -171,9 +169,11 @@ internal class EmulationHost
         _userChannelPersistence = userChannelPersistence;
         _renderingThread = new Thread(RenderLoop) { Name = "GUI.RenderThread" };
         _lastCursorMoveTime = Stopwatch.GetTimestamp();
-        _glLogLevel = ConfigurationState.Instance.Logger.GraphicsDebugLevel;
+        _glLogLevel = viewmodel.Options.CurrentValue.LoggingGraphicsDebugLevel;
         _topLevel = topLevel;
         _messenger = mesenger;
+        _cursorState = viewmodel.Options.CurrentValue.EnableMouse ?
+            CursorStates.CursorIsVisible : CursorStates.CursorIsHidden;
 
         _inputManager.SetMouseDriver(new AvaloniaMouseDriver(_topLevel, renderer));
 
@@ -191,8 +191,6 @@ internal class EmulationHost
         _chrono = new Stopwatch();
         _ticksPerFrame = Stopwatch.Frequency / TargetFps;
 
-        ConfigurationState.Instance.HideCursor.Event += HideCursorState_Changed;
-
         _topLevel.PointerMoved += TopLevel_PointerEnteredOrMoved;
         _topLevel.PointerEntered += TopLevel_PointerEnteredOrMoved;
         _topLevel.PointerExited += TopLevel_PointerExited;
@@ -202,21 +200,6 @@ internal class EmulationHost
             _invisibleCursorWin = CreateEmptyCursor();
             _defaultCursorWin = CreateArrowCursor();
         }
-
-        ConfigurationState.Instance.System.IgnoreMissingServices.Event += UpdateIgnoreMissingServicesState;
-        ConfigurationState.Instance.Graphics.AspectRatio.Event += UpdateAspectRatioState;
-        ConfigurationState.Instance.System.EnableDockedMode.Event += UpdateDockedModeState;
-        ConfigurationState.Instance.System.AudioVolume.Event += UpdateAudioVolumeState;
-        ConfigurationState.Instance.System.EnableDockedMode.Event += UpdateDockedModeState;
-        ConfigurationState.Instance.System.AudioVolume.Event += UpdateAudioVolumeState;
-        ConfigurationState.Instance.Graphics.AntiAliasing.Event += UpdateAntiAliasing;
-        ConfigurationState.Instance.Graphics.ScalingFilter.Event += UpdateScalingFilter;
-        ConfigurationState.Instance.Graphics.ScalingFilterLevel.Event += UpdateScalingFilterLevel;
-        ConfigurationState.Instance.Graphics.EnableColorSpacePassthrough.Event += UpdateColorSpacePassthrough;
-
-        ConfigurationState.Instance.System.EnableInternetAccess.Event += UpdateEnableInternetAccessState;
-        ConfigurationState.Instance.Multiplayer.LanInterfaceId.Event += UpdateLanInterfaceIdState;
-        ConfigurationState.Instance.Multiplayer.Mode.Event += UpdateMultiplayerModeState;
 
         _gpuCancellationTokenSource = new CancellationTokenSource();
         _gpuDoneEvent = new ManualResetEvent(false);
@@ -233,7 +216,7 @@ internal class EmulationHost
 
         if (sender is MainWindow window)
         {
-            if (ConfigurationState.Instance.HideCursor.Value == HideCursorMode.OnIdle)
+            if (_viewModel.Options.CurrentValue.HideCursor == HideCursorMode.OnIdle)
             {
                 _lastCursorMoveTime = Stopwatch.GetTimestamp();
             }
@@ -285,21 +268,32 @@ internal class EmulationHost
         _cursorState = CursorStates.ForceChangeCursor;
     }
 
-    private void UpdateScalingFilterLevel(object sender, ReactiveEventArgs<int> e)
+    private int _scalingFilterLevel;
+    private ScalingFilter _scalingFilter;
+
+    public void ChangeScalingFilterLevel(int value)
     {
-        _renderer.Window?.SetScalingFilter((Graphics.GAL.ScalingFilter)ConfigurationState.Instance.Graphics.ScalingFilter.Value);
-        _renderer.Window?.SetScalingFilterLevel(ConfigurationState.Instance.Graphics.ScalingFilterLevel.Value);
+        _scalingFilterLevel = value;
+
+        RefreshScalingFilter();
     }
 
-    private void UpdateScalingFilter(object sender, ReactiveEventArgs<ScalingFilter> e)
+    public void ChangeScalingFilter(ScalingFilter value)
     {
-        _renderer.Window?.SetScalingFilter((Graphics.GAL.ScalingFilter)ConfigurationState.Instance.Graphics.ScalingFilter.Value);
-        _renderer.Window?.SetScalingFilterLevel(ConfigurationState.Instance.Graphics.ScalingFilterLevel.Value);
+        _scalingFilter = value;
+
+        RefreshScalingFilter();
     }
 
-    private void UpdateColorSpacePassthrough(object sender, ReactiveEventArgs<bool> e)
+    private void RefreshScalingFilter()
     {
-        _renderer.Window?.SetColorSpacePassthrough((bool)ConfigurationState.Instance.Graphics.EnableColorSpacePassthrough.Value);
+        _renderer.Window.SetScalingFilter((Graphics.GAL.ScalingFilter)_scalingFilter);
+        _renderer.Window.SetScalingFilterLevel(_scalingFilterLevel);
+    }
+
+    public void ChangeColorSpacePassthrough(bool value)
+    {
+        _renderer.Window?.SetColorSpacePassthrough(value);
     }
 
     private void ShowCursor()
@@ -435,7 +429,11 @@ internal class EmulationHost
 
         DisplaySleep.Prevent();
 
-        NpadManager.Initialize(Device, ConfigurationState.Instance.Hid.InputConfig, ConfigurationState.Instance.Hid.EnableKeyboard, ConfigurationState.Instance.Hid.EnableMouse);
+        NpadManager.Initialize(Device,
+            [.. _viewModel.InputOptions.CurrentValue.KeyboardBindings, .. _viewModel.InputOptions.CurrentValue.ControllerBindings],
+            _viewModel.Options.CurrentValue.EnableKeyboard,
+            _viewModel.Options.CurrentValue.EnableMouse);
+
         TouchScreenManager.Initialize(Device);
 
         _viewModel.IsGameRunning = true;
@@ -453,62 +451,51 @@ internal class EmulationHost
 
         _renderingThread.Start();
 
-        _viewModel.Volume = ConfigurationState.Instance.System.AudioVolume.Value;
+        _viewModel.Volume = _viewModel.Options.CurrentValue.AudioVolume;
 
         MainLoop();
 
         Exit();
     }
 
-    private void UpdateIgnoreMissingServicesState(object sender, ReactiveEventArgs<bool> args)
+    public void ChangeIgnoreMissingServices(bool value)
     {
-        if (Device != null)
-        {
-            Device.Configuration.IgnoreMissingServices = args.NewValue;
-        }
+        Device?.Configuration.IgnoreMissingServices = value;
     }
 
-    private void UpdateAspectRatioState(object sender, ReactiveEventArgs<AspectRatio> args)
+    public void ChangeAspectRatio(AspectRatio value)
     {
-        if (Device != null)
-        {
-            Device.Configuration.AspectRatio = args.NewValue;
-        }
+        Device?.Configuration.AspectRatio = value;
     }
 
-    private void UpdateAntiAliasing(object sender, ReactiveEventArgs<AntiAliasing> e)
+    public void ChangeAntiAliasing(AntiAliasing value)
     {
-        _renderer?.Window?.SetAntiAliasing((Graphics.GAL.AntiAliasing)e.NewValue);
+        _renderer?.Window?.SetAntiAliasing((Graphics.GAL.AntiAliasing)value);
     }
 
-    private void UpdateDockedModeState(object sender, ReactiveEventArgs<bool> e)
+    public void ToggleDockedMode()
     {
-        Device?.System.ChangeDockedModeState(e.NewValue);
+        Device?.System.ChangeDockedModeState(!Device.System.State.DockedMode);
     }
 
-    private void UpdateAudioVolumeState(object sender, ReactiveEventArgs<float> e)
+    public void ChangeVolume(float value)
     {
-        Device?.SetVolume(e.NewValue);
-
-        Dispatcher.UIThread.Post(() =>
-        {
-            _viewModel.Volume = e.NewValue;
-        });
+        Device?.SetVolume(value);
     }
 
-    private void UpdateEnableInternetAccessState(object sender, ReactiveEventArgs<bool> e)
+    public void ChangeEnableInternetAccess(bool value)
     {
-        Device.Configuration.EnableInternetAccess = e.NewValue;
+        Device.Configuration.EnableInternetAccess = value;
     }
 
-    private void UpdateLanInterfaceIdState(object sender, ReactiveEventArgs<string> e)
+    public void ChangeLanInterfaceId(string value)
     {
-        Device.Configuration.MultiplayerLanInterfaceId = e.NewValue;
+        Device.Configuration.MultiplayerLanInterfaceId = value;
     }
 
-    private void UpdateMultiplayerModeState(object sender, ReactiveEventArgs<MultiplayerMode> e)
+    public void ChangeMultiplayerMode(MultiplayerMode value)
     {
-        Device.Configuration.MultiplayerMode = e.NewValue;
+        Device.Configuration.MultiplayerMode = value;
     }
 
     public void ToggleVSync()
@@ -570,15 +557,6 @@ internal class EmulationHost
             MainWindowViewModel.UpdateGameMetadata(programId);
         }
 
-        ConfigurationState.Instance.System.IgnoreMissingServices.Event -= UpdateIgnoreMissingServicesState;
-        ConfigurationState.Instance.Graphics.AspectRatio.Event -= UpdateAspectRatioState;
-        ConfigurationState.Instance.System.EnableDockedMode.Event -= UpdateDockedModeState;
-        ConfigurationState.Instance.System.AudioVolume.Event -= UpdateAudioVolumeState;
-        ConfigurationState.Instance.Graphics.ScalingFilter.Event -= UpdateScalingFilter;
-        ConfigurationState.Instance.Graphics.ScalingFilterLevel.Event -= UpdateScalingFilterLevel;
-        ConfigurationState.Instance.Graphics.AntiAliasing.Event -= UpdateAntiAliasing;
-        ConfigurationState.Instance.Graphics.EnableColorSpacePassthrough.Event -= UpdateColorSpacePassthrough;
-
         _topLevel.PointerMoved -= TopLevel_PointerEnteredOrMoved;
         _topLevel.PointerEntered -= TopLevel_PointerEnteredOrMoved;
         _topLevel.PointerExited -= TopLevel_PointerExited;
@@ -613,9 +591,9 @@ internal class EmulationHost
         }
     }
 
-    private void HideCursorState_Changed(object sender, ReactiveEventArgs<HideCursorMode> state)
+    public void ChangeHideCursorMode(HideCursorMode value)
     {
-        if (state.NewValue == HideCursorMode.OnIdle)
+        if (value == HideCursorMode.OnIdle)
         {
             _lastCursorMoveTime = Stopwatch.GetTimestamp();
         }
@@ -626,7 +604,6 @@ internal class EmulationHost
     public async Task<bool> LoadGuestApplicationAsync(CancellationToken cancellationToken = default)
     {
         InitializeSwitchInstance();
-        MainWindow.UpdateGraphicsConfig();
 
         SystemVersion firmwareVersion = ContentManager.GetCurrentFirmwareVersion();
         Logger.DefaultLogger.LogCritical(new EventId((int)LogClass.Application, nameof(LogClass.Application)),
@@ -690,20 +667,20 @@ internal class EmulationHost
         // Initialize Renderer.
         IRenderer renderer;
 
-        if (ConfigurationState.Instance.Graphics.GraphicsBackend.Value == GraphicsBackend.Vulkan)
+        if (_viewModel.Options.CurrentValue.GraphicsBackend == GraphicsBackend.Vulkan)
         {
             renderer = new VulkanRenderer(
                 Vk.GetApi(),
                 (RendererHost.EmbeddedWindow as EmbeddedWindowVulkan).CreateSurface,
                 VulkanHelper.GetRequiredInstanceExtensions,
-                ConfigurationState.Instance.Graphics.PreferredGpu.Value);
+                _viewModel.Options.CurrentValue.PreferredGpu);
         }
         else
         {
             renderer = new OpenGLRenderer();
         }
 
-        BackendThreading threadingMode = ConfigurationState.Instance.Graphics.BackendThreading;
+        BackendThreading threadingMode = _viewModel.Options.CurrentValue.BackendThreading;
 
         var isGALThreaded = threadingMode == BackendThreading.On || (threadingMode == BackendThreading.Auto && renderer.PreferThreading);
         if (isGALThreaded)
@@ -715,7 +692,9 @@ internal class EmulationHost
         "Backend Threading ({threadingMode}): {isGALThreaded}", threadingMode, isGALThreaded);
 
         // Initialize Configuration.
-        var memoryConfiguration = ConfigurationState.Instance.System.ExpandRam.Value ? MemoryConfiguration.MemoryConfiguration8GiB : MemoryConfiguration.MemoryConfiguration4GiB;
+        var memoryConfiguration = _viewModel.Options.CurrentValue.ExpandRam
+            ? MemoryConfiguration.MemoryConfiguration8GiB
+            : MemoryConfiguration.MemoryConfiguration4GiB;
 
         HLEConfiguration configuration = new(VirtualFileSystem,
                                              _viewModel.LibHacHorizonManager,
@@ -726,28 +705,28 @@ internal class EmulationHost
                                              InitializeAudio(),
                                              memoryConfiguration,
                                              _viewModel.UiHandler,
-                                             (SystemLanguage)ConfigurationState.Instance.System.Language.Value,
-                                             (RegionCode)ConfigurationState.Instance.System.Region.Value,
-                                             ConfigurationState.Instance.Graphics.EnableVsync,
-                                             ConfigurationState.Instance.System.EnableDockedMode,
-                                             ConfigurationState.Instance.System.EnablePtc,
-                                             ConfigurationState.Instance.System.EnableInternetAccess,
-                                             ConfigurationState.Instance.System.EnableFsIntegrityChecks ? IntegrityCheckLevel.ErrorOnInvalid : IntegrityCheckLevel.None,
-                                             ConfigurationState.Instance.System.FsGlobalAccessLogMode,
-                                             ConfigurationState.Instance.System.SystemTimeOffset,
-                                             ConfigurationState.Instance.System.TimeZone,
-                                             ConfigurationState.Instance.System.MemoryManagerMode,
-                                             ConfigurationState.Instance.System.IgnoreMissingServices,
-                                             ConfigurationState.Instance.Graphics.AspectRatio,
-                                             ConfigurationState.Instance.System.AudioVolume,
-                                             ConfigurationState.Instance.System.UseHypervisor,
-                                             ConfigurationState.Instance.Multiplayer.LanInterfaceId.Value,
-                                             ConfigurationState.Instance.Multiplayer.Mode);
+                                             (SystemLanguage)_viewModel.Options.CurrentValue.SystemLanguage,
+                                             (RegionCode)_viewModel.Options.CurrentValue.SystemRegion,
+                                             _viewModel.Options.CurrentValue.EnableVsync,
+                                             _viewModel.DockedMode,
+                                             _viewModel.Options.CurrentValue.EnablePtc,
+                                             _viewModel.Options.CurrentValue.EnableInternetAccess,
+                                             _viewModel.Options.CurrentValue.EnableFsIntegrityChecks ? IntegrityCheckLevel.ErrorOnInvalid : IntegrityCheckLevel.None,
+                                             _viewModel.Options.CurrentValue.FsGlobalAccessLogMode,
+                                             _viewModel.Options.CurrentValue.SystemTimeOffset,
+                                             _viewModel.Options.CurrentValue.SystemTimeZone,
+                                             _viewModel.Options.CurrentValue.MemoryManagerMode,
+                                             _viewModel.Options.CurrentValue.IgnoreMissingServices,
+                                             _viewModel.Options.CurrentValue.AspectRatio,
+                                             _viewModel.Options.CurrentValue.AudioVolume,
+                                             _viewModel.Options.CurrentValue.UseHypervisor,
+                                             _viewModel.Options.CurrentValue.MultiplayerLanInterfaceId,
+                                             _viewModel.Options.CurrentValue.MultiplayerMode);
 
         Device = new Switch(configuration);
     }
 
-    private static IHardwareDeviceDriver InitializeAudio()
+    private IHardwareDeviceDriver InitializeAudio()
     {
         var availableBackends = new List<AudioBackend>
         {
@@ -757,7 +736,7 @@ internal class EmulationHost
             AudioBackend.Dummy,
         };
 
-        AudioBackend preferredBackend = ConfigurationState.Instance.System.AudioBackend.Value;
+        AudioBackend preferredBackend = _viewModel.Options.CurrentValue.AudioBackend;
 
         for (int i = 0; i < availableBackends.Count; i++)
         {
@@ -769,20 +748,18 @@ internal class EmulationHost
             }
         }
 
-        static IHardwareDeviceDriver InitializeAudioBackend<T>(AudioBackend backend, AudioBackend nextBackend) where T : IHardwareDeviceDriver, new()
+        static IHardwareDeviceDriver? InitializeAudioBackend<T>(AudioBackend backend) where T : IHardwareDeviceDriver, new()
         {
             if (T.IsSupported)
             {
                 return new T();
             }
 
-            _logger.LogWarning(new EventId((int)LogClass.Audio, nameof(LogClass.Audio)),
-                "{backend} is not supported, falling back to {nextBackend}.", backend, nextBackend);
-
+            _logger.LogWarning(new EventId((int)LogClass.Audio, nameof(LogClass.Audio)), "{backend} is not supported.", backend);
             return null;
         }
 
-        IHardwareDeviceDriver deviceDriver = null;
+        IHardwareDeviceDriver? deviceDriver = null;
 
         for (int i = 0; i < availableBackends.Count; i++)
         {
@@ -791,20 +768,20 @@ internal class EmulationHost
 
             deviceDriver = currentBackend switch
             {
-                AudioBackend.SDL2 => InitializeAudioBackend<SDL2HardwareDeviceDriver>(AudioBackend.SDL2, nextBackend),
-                AudioBackend.SoundIo => InitializeAudioBackend<SoundIoHardwareDeviceDriver>(AudioBackend.SoundIo, nextBackend),
-                AudioBackend.OpenAl => InitializeAudioBackend<OpenALHardwareDeviceDriver>(AudioBackend.OpenAl, nextBackend),
-                _ => new DummyHardwareDeviceDriver(),
+                AudioBackend.SDL2 => InitializeAudioBackend<SDL2HardwareDeviceDriver>(AudioBackend.SDL2),
+                AudioBackend.SoundIo => InitializeAudioBackend<SoundIoHardwareDeviceDriver>(AudioBackend.SoundIo),
+                AudioBackend.OpenAl => InitializeAudioBackend<OpenALHardwareDeviceDriver>(AudioBackend.OpenAl),
+                AudioBackend.Dummy => InitializeAudioBackend<DummyHardwareDeviceDriver>(AudioBackend.Dummy),
+                _ => throw new NotSupportedException($"The backend '{currentBackend}' is not supported.")
             };
 
             if (deviceDriver != null)
             {
-                ConfigurationState.Instance.System.AudioBackend.Value = currentBackend;
                 break;
             }
         }
 
-        return deviceDriver;
+        return deviceDriver!;
     }
 
     private void Window_BoundsChanged(object sender, Size e)
@@ -849,10 +826,10 @@ internal class EmulationHost
 
         Device.Gpu.Renderer.Initialize(_glLogLevel);
 
-        _renderer?.Window?.SetAntiAliasing((Graphics.GAL.AntiAliasing)ConfigurationState.Instance.Graphics.AntiAliasing.Value);
-        _renderer?.Window?.SetScalingFilter((Graphics.GAL.ScalingFilter)ConfigurationState.Instance.Graphics.ScalingFilter.Value);
-        _renderer?.Window?.SetScalingFilterLevel(ConfigurationState.Instance.Graphics.ScalingFilterLevel.Value);
-        _renderer?.Window?.SetColorSpacePassthrough(ConfigurationState.Instance.Graphics.EnableColorSpacePassthrough.Value);
+        ChangeAntiAliasing(_viewModel.Options.CurrentValue.AntiAliasing);
+        ChangeScalingFilter(_viewModel.Options.CurrentValue.ScalingFilter);
+        ChangeScalingFilterLevel(_viewModel.Options.CurrentValue.ScalingFilterLevel);
+        ChangeColorSpacePassthrough(_viewModel.Options.CurrentValue.EnableColorSpacePassthrough);
 
         Width = (int)RendererHost.Bounds.Width;
         Height = (int)RendererHost.Bounds.Height;
@@ -914,7 +891,7 @@ internal class EmulationHost
     public void InitStatus()
     {
         StatusInitEvent?.Invoke(this, new StatusInitEventArgs(
-            ConfigurationState.Instance.Graphics.GraphicsBackend.Value switch
+            _viewModel.Options.CurrentValue.GraphicsBackend switch
             {
                 GraphicsBackend.Vulkan => "Vulkan",
                 GraphicsBackend.OpenGl => "OpenGL",
@@ -926,7 +903,7 @@ internal class EmulationHost
     public void UpdateStatus()
     {
         // Run a status update only when a frame is to be drawn. This prevents from updating the ui and wasting a render when no frame is queued.
-        string dockedMode = ConfigurationState.Instance.System.EnableDockedMode ? LocaleManager.Instance[LocaleKeys.Docked] : LocaleManager.Instance[LocaleKeys.Handheld];
+        string dockedMode = Device.System.State.DockedMode ? LocaleManager.Instance[LocaleKeys.Docked] : LocaleManager.Instance[LocaleKeys.Handheld];
 
         if (GraphicsConfig.ResScale != 1)
         {
@@ -937,14 +914,14 @@ internal class EmulationHost
             Device.EnableDeviceVsync,
             LocaleManager.Instance[LocaleKeys.VolumeShort] + $": {(int)(Device.GetVolume() * 100)}%",
             dockedMode,
-            ConfigurationState.Instance.Graphics.AspectRatio.Value.ToText(),
+            Device.Configuration.AspectRatio.ToText(),
             LocaleManager.Instance[LocaleKeys.Game] + $": {Device.Statistics.GetGameFrameRate():00.00} FPS ({Device.Statistics.GetGameFrameTime():00.00} ms)",
             $"FIFO: {Device.Statistics.GetFifoPercent():00.00} %"));
     }
 
     public async Task ShowExitPrompt()
     {
-        bool shouldExit = !ConfigurationState.Instance.ShowConfirmExit;
+        bool shouldExit = !_viewModel.Options.CurrentValue.ShowConfirmExit;
         if (!shouldExit)
         {
             if (_dialogShown)
@@ -972,7 +949,7 @@ internal class EmulationHost
             return false;
         }
 
-        NpadManager.Update(ConfigurationState.Instance.Graphics.AspectRatio.Value.ToFloat());
+        NpadManager.Update(Device.Configuration.AspectRatio.ToFloat());
 
         if (_viewModel.IsActive)
         {
@@ -980,15 +957,14 @@ internal class EmulationHost
 
             if (_isCursorInRenderer && !_viewModel.ShowLoadProgress)
             {
-                if (ConfigurationState.Instance.Hid.EnableMouse.Value)
+                if (_viewModel.Options.CurrentValue.EnableMouse)
                 {
-                    isCursorVisible = ConfigurationState.Instance.HideCursor.Value == HideCursorMode.Never;
+                    isCursorVisible = _viewModel.Options.CurrentValue.HideCursor == HideCursorMode.Never;
                 }
                 else
                 {
-                    isCursorVisible = ConfigurationState.Instance.HideCursor.Value == HideCursorMode.Never ||
-                        (ConfigurationState.Instance.HideCursor.Value == HideCursorMode.OnIdle &&
-                        Stopwatch.GetTimestamp() - _lastCursorMoveTime < CursorHideIdleTime * Stopwatch.Frequency);
+                    isCursorVisible = _viewModel.Options.CurrentValue.HideCursor == HideCursorMode.Never ||
+                        (_viewModel.Options.CurrentValue.HideCursor == HideCursorMode.OnIdle && Stopwatch.GetTimestamp() - _lastCursorMoveTime < CursorHideIdleTime * Stopwatch.Frequency);
                 }
             }
 
@@ -1054,8 +1030,7 @@ internal class EmulationHost
                         GraphicsConfig.ResScale = GraphicsConfig.ResScale % MaxResolutionScale + 1;
                         break;
                     case KeyboardHotkeyState.ResScaleDown:
-                        GraphicsConfig.ResScale =
-                        (MaxResolutionScale + GraphicsConfig.ResScale - 2) % MaxResolutionScale + 1;
+                        GraphicsConfig.ResScale = (MaxResolutionScale + GraphicsConfig.ResScale - 2) % MaxResolutionScale + 1;
                         break;
                     case KeyboardHotkeyState.VolumeUp:
                         _newVolume = MathF.Round((Device.GetVolume() + VolumeDelta), 2);
@@ -1087,9 +1062,9 @@ internal class EmulationHost
         // Touchscreen.
         bool hasTouch = false;
 
-        if (_viewModel.IsActive && !ConfigurationState.Instance.Hid.EnableMouse.Value)
+        if (_viewModel.IsActive && !_viewModel.Options.CurrentValue.EnableMouse)
         {
-            hasTouch = TouchScreenManager.Update(true, (_inputManager.MouseDriver as AvaloniaMouseDriver).IsButtonPressed(MouseButton.Button1), ConfigurationState.Instance.Graphics.AspectRatio.Value.ToFloat());
+            hasTouch = TouchScreenManager.Update(true, (_inputManager.MouseDriver as AvaloniaMouseDriver).IsButtonPressed(MouseButton.Button1), Device.Configuration.AspectRatio.ToFloat());
         }
 
         if (!hasTouch)
@@ -1104,45 +1079,43 @@ internal class EmulationHost
 
     private KeyboardHotkeyState GetHotkeyState()
     {
-        KeyboardHotkeyState state = KeyboardHotkeyState.None;
-
-        if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.ToggleVsync))
+        if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.ToggleVsync))
         {
-            state = KeyboardHotkeyState.ToggleVSync;
+            return KeyboardHotkeyState.ToggleVSync;
         }
-        else if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.Screenshot))
+        else if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.Screenshot))
         {
-            state = KeyboardHotkeyState.Screenshot;
+            return KeyboardHotkeyState.Screenshot;
         }
-        else if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.ShowUI))
+        else if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.ShowUI))
         {
-            state = KeyboardHotkeyState.ShowUI;
+            return KeyboardHotkeyState.ShowUI;
         }
-        else if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.Pause))
+        else if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.Pause))
         {
-            state = KeyboardHotkeyState.Pause;
+            return KeyboardHotkeyState.Pause;
         }
-        else if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.ToggleMute))
+        else if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.ToggleMute))
         {
-            state = KeyboardHotkeyState.ToggleMute;
+            return KeyboardHotkeyState.ToggleMute;
         }
-        else if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.ResScaleUp))
+        else if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.ResScaleUp))
         {
-            state = KeyboardHotkeyState.ResScaleUp;
+            return KeyboardHotkeyState.ResScaleUp;
         }
-        else if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.ResScaleDown))
+        else if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.ResScaleDown))
         {
-            state = KeyboardHotkeyState.ResScaleDown;
+            return KeyboardHotkeyState.ResScaleDown;
         }
-        else if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.VolumeUp))
+        else if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.VolumeUp))
         {
-            state = KeyboardHotkeyState.VolumeUp;
+            return KeyboardHotkeyState.VolumeUp;
         }
-        else if (_keyboardInterface.IsPressed((Key)ConfigurationState.Instance.Hid.Hotkeys.Value.VolumeDown))
+        else if (_keyboardInterface.IsPressed((Key)_viewModel.Options.CurrentValue.Hotkeys.VolumeDown))
         {
-            state = KeyboardHotkeyState.VolumeDown;
+            return KeyboardHotkeyState.VolumeDown;
         }
 
-        return state;
+        return KeyboardHotkeyState.None;
     }
 }

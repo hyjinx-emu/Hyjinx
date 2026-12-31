@@ -4,10 +4,10 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Svg.Skia;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Hyjinx.Ava.Configuration;
 using Hyjinx.Ava.Emulation.Input;
 using Hyjinx.Ava.Localization;
-using Hyjinx.Ava.Modules;
 using Hyjinx.Ava.UI.Helpers;
 using Hyjinx.Ava.UI.Models;
 using Hyjinx.Ava.UI.Models.Input;
@@ -16,7 +16,6 @@ using Hyjinx.Common;
 using Hyjinx.Common.Configuration;
 using Hyjinx.Common.Configuration.Hid;
 using Hyjinx.Common.Configuration.Hid.Controller;
-using Hyjinx.Common.Configuration.Hid.Controller.Motion;
 using Hyjinx.Common.Configuration.Hid.Keyboard;
 using Hyjinx.Input;
 using Hyjinx.Logging.Abstractions;
@@ -26,213 +25,203 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
-using ConfigGamepadInputId = Hyjinx.Common.Configuration.Hid.Controller.GamepadInputId;
-using ConfigStickInputId = Hyjinx.Common.Configuration.Hid.Controller.StickInputId;
-using Key = Hyjinx.Common.Configuration.Hid.Key;
 
 namespace Hyjinx.Ava.UI.ViewModels.Input;
 
-public class InputViewModel : BaseModel, IDisposable
+public partial class InputViewModel : BaseModel, IDisposable
 {
+    /// <summary>
+    /// Defines the list of players to load into the user interface.
+    /// </summary>
+    private static readonly List<PlayerModel> AvailablePlayers =
+    [
+        new PlayerModel(PlayerIndex.Player1, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer1]),
+        new PlayerModel(PlayerIndex.Player2, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer2]),
+        new PlayerModel(PlayerIndex.Player3, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer3]),
+        new PlayerModel(PlayerIndex.Player4, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer4]),
+        new PlayerModel(PlayerIndex.Player5, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer5]),
+        new PlayerModel(PlayerIndex.Player6, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer6]),
+        new PlayerModel(PlayerIndex.Player7, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer7]),
+        new PlayerModel(PlayerIndex.Player8, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer8]),
+        new PlayerModel(PlayerIndex.Handheld, LocaleManager.Instance[LocaleKeys.ControllerSettingsHandheld])
+    ];
+
     private readonly ILogger<InputViewModel> _logger =
         Logger.DefaultLoggerFactory.CreateLogger<InputViewModel>();
 
-    private const string Disabled = "disabled";
     private const string ProControllerResource = "Hyjinx/Ava.Assets.Icons.Controller_ProCon.svg";
     private const string JoyConPairResource = "Hyjinx/Ava.Assets.Icons.Controller_JoyConPair.svg";
     private const string JoyConLeftResource = "Hyjinx/Ava.Assets.Icons.Controller_JoyConLeft.svg";
     private const string JoyConRightResource = "Hyjinx/Ava.Assets.Icons.Controller_JoyConRight.svg";
-    private const string KeyboardString = "keyboard";
-    private const string ControllerString = "controller";
     private readonly MainWindow _mainWindow;
 
-    private PlayerIndex _playerId;
-    private int _controller;
-    private string _controllerImage;
-    private int _device;
-    private object _configViewModel;
-    private string _profileName;
-    private bool _isLoaded;
-
-    public IGamepadDriver AvaloniaKeyboardDriver { get; }
-    public IGamepad SelectedGamepad { get; private set; }
-
-    public ObservableCollection<PlayerModel> PlayerIndexes { get; set; }
-    public ObservableCollection<(DeviceType Type, string Id, string Name)> Devices { get; set; }
-    internal ObservableCollection<ControllerModel> Controllers { get; set; }
-    public AvaloniaList<string> ProfilesList { get; set; }
-    public AvaloniaList<string> DeviceList { get; set; }
-
-    // XAML Flags
-    public bool ShowSettings => _device > 0;
-    public bool IsController => _device > 1;
-    public bool IsKeyboard => !IsController;
-    public bool IsRight { get; set; }
-    public bool IsLeft { get; set; }
-
-    public bool IsModified { get; set; }
+    /// <summary>
+    /// Occurs when changes have occurred.
+    /// </summary>
     public event Action NotifyChangesEvent;
 
-    public object ConfigViewModel
+    /// <summary>
+    /// Gets the keyboard driver.
+    /// </summary>
+    public IGamepadDriver AvaloniaKeyboardDriver { get; }
+
+    /// <summary>
+    /// Gets the gamepad driver.
+    /// </summary>
+    public IGamepad SelectedGamepad { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsModified { get; set; }
+
+    public AvaloniaList<PlayerInputViewModel> Players { get; } = new();
+
+    private PlayerInputViewModel? _selectedPlayer;
+
+    public PlayerInputViewModel? SelectedPlayer
     {
-        get => _configViewModel;
+        get => _selectedPlayer;
         set
         {
-            _configViewModel = value;
-
+            OnPropertyChanging();
+            _selectedPlayer = value;
             OnPropertyChanged();
+
+            LoadPlayer();
         }
     }
 
-    public PlayerIndex PlayerId
+    [ObservableProperty]
+    public partial ReadOnlyCollection<ControllerModel> Controllers { get; set; }
+
+    /// <summary>
+    /// Gets the controller.
+    /// </summary>
+    public ControllerModel? Controller
     {
-        get => _playerId;
+        get => SelectedPlayer?.Controller;
         set
         {
-            if (IsModified)
+            if (SelectedPlayer == null)
             {
                 return;
             }
 
-            IsModified = false;
-            _playerId = value;
-
-            if (!Enum.IsDefined(typeof(PlayerIndex), _playerId))
-            {
-                _playerId = PlayerIndex.Player1;
-            }
-
-            LoadConfiguration();
-            LoadDevice();
-            LoadProfiles();
-
-            _isLoaded = true;
-
+            OnPropertyChanging();
+            SelectedPlayer.Controller = value;
             OnPropertyChanged();
-        }
-    }
+            OnPropertyChanged(nameof(IsLeft));
+            OnPropertyChanged(nameof(IsRight));
 
-    public int Controller
-    {
-        get => _controller;
-        set
-        {
-            _controller = value;
-
-            if (_controller == -1)
-            {
-                _controller = 0;
-            }
-
-            if (Controllers.Count > 0 && value < Controllers.Count && _controller > -1)
-            {
-                ControllerType controller = Controllers[_controller].Type;
-
-                IsLeft = true;
-                IsRight = true;
-
-                switch (controller)
-                {
-                    case ControllerType.Handheld:
-                        ControllerImage = JoyConPairResource;
-                        break;
-                    case ControllerType.ProController:
-                        ControllerImage = ProControllerResource;
-                        break;
-                    case ControllerType.JoyconPair:
-                        ControllerImage = JoyConPairResource;
-                        break;
-                    case ControllerType.JoyconLeft:
-                        ControllerImage = JoyConLeftResource;
-                        IsRight = false;
-                        break;
-                    case ControllerType.JoyconRight:
-                        ControllerImage = JoyConRightResource;
-                        IsLeft = false;
-                        break;
-                }
-
-                LoadInputDriver();
-                LoadProfiles();
-            }
-
-            OnPropertyChanged();
+            RefreshControllerImage();
             NotifyChanges();
         }
     }
 
-    public string ControllerImage
+    private void RefreshControllerImage()
+    {
+        ControllerImage = Controller?.Type switch
+        {
+            ControllerType.Handheld => JoyConPairResource,
+            ControllerType.ProController => ProControllerResource,
+            ControllerType.JoyconPair => JoyConPairResource,
+            ControllerType.JoyconLeft => JoyConLeftResource,
+            ControllerType.JoyconRight => JoyConRightResource,
+            _ => null
+        };
+    }
+
+    public bool IsRight => Controller?.Type != ControllerType.JoyconLeft;
+
+    public bool IsLeft => Controller?.Type != ControllerType.JoyconRight;
+
+    private string? _controllerImage;
+
+    public string? ControllerImage
     {
         get => _controllerImage;
         set
         {
             _controllerImage = value;
-
             OnPropertyChanged();
             OnPropertyChanged(nameof(Image));
         }
     }
 
-    public SvgImage Image
+    public SvgImage? Image
     {
         get
         {
-            SvgImage image = new();
-
-            if (!string.IsNullOrWhiteSpace(_controllerImage))
+            if (!string.IsNullOrWhiteSpace(ControllerImage))
             {
-                SvgSource source = SvgSource.LoadFromStream(EmbeddedResources.GetStream(_controllerImage));
-
-                image.Source = source;
+                return new SvgImage
+                {
+                    Source = SvgSource.LoadFromStream(EmbeddedResources.GetStream(ControllerImage))
+                };
             }
 
-            return image;
+            return null;
         }
     }
 
-    public string ProfileName
-    {
-        get => _profileName; set
-        {
-            _profileName = value;
+    [ObservableProperty]
+    public partial AvaloniaList<string> ProfilesList { get; set; } = new();
 
-            OnPropertyChanged();
-        }
-    }
+    private string? _profileName;
 
-    public int Device
+    /// <summary>
+    /// The current selected profile name.
+    /// </summary>
+    /// <remarks>This value must be present in the <see cref="ProfilesList"/> to be used.</remarks>
+    public string? ProfileName
     {
-        get => _device;
+        get => _profileName;
         set
         {
-            _device = value < 0 ? 0 : value;
+            OnPropertyChanging();
+            _profileName = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CanRemoveProfile));
 
-            if (_device >= Devices.Count)
+            LoadProfile();
+        }
+    }
+
+    /// <summary>
+    /// The custom profile name the user has entered.
+    /// </summary>
+    /// <remarks>This will contain a new profile name.</remarks>
+    [ObservableProperty]
+    public partial string? CustomProfileName { get; set; }
+
+    [ObservableProperty]
+    public partial ObservableCollection<DeviceModel> Devices { get; set; } = new();
+
+    public DeviceModel? Device
+    {
+        get => SelectedPlayer?.Device;
+        set
+        {
+            if (SelectedPlayer == null)
             {
                 return;
             }
 
-            var selected = Devices[_device].Type;
-
-            if (selected != DeviceType.None)
-            {
-                LoadControllers();
-
-                if (_isLoaded)
-                {
-                    LoadConfiguration(LoadDefaultConfiguration());
-                }
-            }
-
+            OnPropertyChanging();
+            SelectedPlayer.Device = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(ShowSettings));
+            OnPropertyChanged(nameof(IsController));
+            OnPropertyChanged(nameof(IsKeyboard));
+
             NotifyChanges();
         }
     }
 
-    public InputConfig Config { get; set; }
+    public bool ShowSettings => Device != null;
+    public bool IsController => Device?.Type == DeviceType.Controller;
+    public bool IsKeyboard => Device?.Type == DeviceType.Keyboard;
 
-    public InputViewModel(UserControl owner) : this()
+    public InputViewModel(UserControl owner)
     {
         if (!IsDesignMode)
         {
@@ -247,98 +236,30 @@ public class InputViewModel : BaseModel, IDisposable
 
             _mainWindow.ViewModel.AppHost?.NpadManager.BlockInputUpdates();
 
-            _isLoaded = false;
-
             LoadDevices();
-
-            PlayerId = PlayerIndex.Player1;
+            LoadProfiles();
         }
     }
 
-    public InputViewModel()
+    ~InputViewModel()
     {
-        PlayerIndexes = new ObservableCollection<PlayerModel>();
-        Controllers = new ObservableCollection<ControllerModel>();
-        Devices = new ObservableCollection<(DeviceType Type, string Id, string Name)>();
-        ProfilesList = new AvaloniaList<string>();
-        DeviceList = new AvaloniaList<string>();
-
-        ControllerImage = ProControllerResource;
-
-        PlayerIndexes.Add(new(PlayerIndex.Player1, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer1]));
-        PlayerIndexes.Add(new(PlayerIndex.Player2, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer2]));
-        PlayerIndexes.Add(new(PlayerIndex.Player3, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer3]));
-        PlayerIndexes.Add(new(PlayerIndex.Player4, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer4]));
-        PlayerIndexes.Add(new(PlayerIndex.Player5, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer5]));
-        PlayerIndexes.Add(new(PlayerIndex.Player6, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer6]));
-        PlayerIndexes.Add(new(PlayerIndex.Player7, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer7]));
-        PlayerIndexes.Add(new(PlayerIndex.Player8, LocaleManager.Instance[LocaleKeys.ControllerSettingsPlayer8]));
-        PlayerIndexes.Add(new(PlayerIndex.Handheld, LocaleManager.Instance[LocaleKeys.ControllerSettingsHandheld]));
-    }
-
-    private void LoadConfiguration(InputConfig inputConfig = null)
-    {
-        Config = inputConfig ?? ConfigurationState.Instance.Hid.InputConfig.Value.Find(inputConfig => inputConfig.PlayerIndex == _playerId);
-
-        if (Config is StandardKeyboardInputConfig keyboardInputConfig)
-        {
-            ConfigViewModel = new KeyboardInputViewModel(this, new KeyboardInputConfig(keyboardInputConfig));
-        }
-
-        if (Config is StandardControllerInputConfig controllerInputConfig)
-        {
-            ConfigViewModel = new ControllerInputViewModel(this, new GamepadInputConfig(controllerInputConfig));
-        }
-    }
-
-    public void LoadDevice()
-    {
-        if (Config == null || Config.Backend == InputBackendType.Invalid)
-        {
-            Device = 0;
-        }
-        else
-        {
-            var type = DeviceType.None;
-
-            if (Config is StandardKeyboardInputConfig)
-            {
-                type = DeviceType.Keyboard;
-            }
-
-            if (Config is StandardControllerInputConfig)
-            {
-                type = DeviceType.Controller;
-            }
-
-            var item = Devices.FirstOrDefault(x => x.Type == type && x.Id == Config.Id);
-            if (item != default)
-            {
-                Device = Devices.ToList().FindIndex(x => x.Id == item.Id);
-            }
-            else
-            {
-                Device = 0;
-            }
-        }
+        Dispose(false);
     }
 
     private void LoadInputDriver()
     {
-        if (_device < 0)
+        if (Device == null || Device.Type == DeviceType.None)
         {
             return;
         }
 
-        string id = GetCurrentGamepadId();
-        var type = Devices[Device].Type;
-
-        if (type == DeviceType.None)
+        string? id = GetCurrentGamepadId();
+        if (id == null)
         {
             return;
         }
 
-        if (type == DeviceType.Keyboard)
+        if (Device.Type == DeviceType.Keyboard)
         {
             if (_mainWindow.InputManager.KeyboardDriver is AvaloniaKeyboardDriver)
             {
@@ -350,7 +271,7 @@ public class InputViewModel : BaseModel, IDisposable
                 SelectedGamepad = _mainWindow.InputManager.KeyboardDriver.GetGamepad(id);
             }
         }
-        else
+        else if (Device.Type == DeviceType.Controller)
         {
             SelectedGamepad = _mainWindow.InputManager.GamepadDriver.GetGamepad(id);
         }
@@ -358,63 +279,50 @@ public class InputViewModel : BaseModel, IDisposable
 
     private void HandleOnGamepadDisconnected(string id)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            LoadDevices();
-        });
+        Dispatcher.UIThread.Post(LoadDevices);
     }
 
     private void HandleOnGamepadConnected(string id)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            LoadDevices();
-        });
+        Dispatcher.UIThread.Post(LoadDevices);
     }
 
-    private string GetCurrentGamepadId()
+    private string? GetCurrentGamepadId()
     {
-        if (_device < 0)
+        if (Device == null)
         {
             return string.Empty;
         }
 
-        var device = Devices[Device];
-
-        if (device.Type == DeviceType.None)
+        if (Device.Type == DeviceType.None)
         {
             return null;
         }
 
-        return device.Id.Split(" ")[0];
+        return Device.Id.Split(" ")[0];
     }
 
-    public void LoadControllers()
+    private static ReadOnlyCollection<ControllerModel> HandheldControllers { get; } =
+        [
+            new(ControllerType.Handheld, LocaleManager.Instance[LocaleKeys.ControllerSettingsControllerTypeHandheld])
+        ];
+
+    private static ReadOnlyCollection<ControllerModel> StandardControllers { get; } =
+        [
+            new(ControllerType.ProController, LocaleManager.Instance[LocaleKeys.ControllerSettingsControllerTypeProController]),
+            new(ControllerType.JoyconPair, LocaleManager.Instance[LocaleKeys.ControllerSettingsControllerTypeJoyConPair]),
+            new(ControllerType.JoyconLeft, LocaleManager.Instance[LocaleKeys.ControllerSettingsControllerTypeJoyConLeft]),
+            new(ControllerType.JoyconRight, LocaleManager.Instance[LocaleKeys.ControllerSettingsControllerTypeJoyConRight])
+        ];
+
+    private static ReadOnlyCollection<ControllerModel> GetControllersForPlayer(PlayerIndex playerId)
     {
-        Controllers.Clear();
-
-        if (_playerId == PlayerIndex.Handheld)
+        if (playerId == PlayerIndex.Handheld)
         {
-            Controllers.Add(new(ControllerType.Handheld, LocaleManager.Instance[LocaleKeys.ControllerSettingsControllerTypeHandheld]));
-
-            Controller = 0;
+            return HandheldControllers;
         }
-        else
-        {
-            Controllers.Add(new(ControllerType.ProController, LocaleManager.Instance[LocaleKeys.ControllerSettingsControllerTypeProController]));
-            Controllers.Add(new(ControllerType.JoyconPair, LocaleManager.Instance[LocaleKeys.ControllerSettingsControllerTypeJoyConPair]));
-            Controllers.Add(new(ControllerType.JoyconLeft, LocaleManager.Instance[LocaleKeys.ControllerSettingsControllerTypeJoyConLeft]));
-            Controllers.Add(new(ControllerType.JoyconRight, LocaleManager.Instance[LocaleKeys.ControllerSettingsControllerTypeJoyConRight]));
 
-            if (Config != null && Controllers.ToList().FindIndex(x => x.Type == Config.ControllerType) != -1)
-            {
-                Controller = Controllers.ToList().FindIndex(x => x.Type == Config.ControllerType);
-            }
-            else
-            {
-                Controller = 0;
-            }
-        }
+        return StandardControllers;
     }
 
     private static string GetShortGamepadName(string str)
@@ -428,14 +336,6 @@ public class InputViewModel : BaseModel, IDisposable
         }
 
         return str;
-    }
-
-    private static string GetShortGamepadId(string str)
-    {
-        const string Hyphen = "-";
-        const int Offset = 1;
-
-        return str[(str.IndexOf(Hyphen) + Offset)..];
     }
 
     public void LoadDevices()
@@ -458,342 +358,265 @@ public class InputViewModel : BaseModel, IDisposable
             return name;
         }
 
-        lock (Devices)
+        Devices.Clear();
+        Devices.Add(new(DeviceType.None, "disabled", LocaleManager.Instance[LocaleKeys.ControllerSettingsDeviceDisabled]));
+
+        foreach (string id in _mainWindow.InputManager.KeyboardDriver.GamepadsIds)
         {
-            Devices.Clear();
-            DeviceList.Clear();
-            Devices.Add((DeviceType.None, Disabled, LocaleManager.Instance[LocaleKeys.ControllerSettingsDeviceDisabled]));
+            using IGamepad gamepad = _mainWindow.InputManager.KeyboardDriver.GetGamepad(id);
 
-            foreach (string id in _mainWindow.InputManager.KeyboardDriver.GamepadsIds)
+            if (gamepad != null)
             {
-                using IGamepad gamepad = _mainWindow.InputManager.KeyboardDriver.GetGamepad(id);
-
-                if (gamepad != null)
-                {
-                    Devices.Add((DeviceType.Keyboard, id, $"{GetShortGamepadName(gamepad.Name)}"));
-                }
+                Devices.Add(new(DeviceType.Keyboard, id, $"{GetShortGamepadName(gamepad.Name)}"));
             }
+        }
 
-            int controllerNumber = 0;
-            foreach (string id in _mainWindow.InputManager.GamepadDriver.GamepadsIds)
+        int controllerNumber = 0;
+        foreach (string id in _mainWindow.InputManager.GamepadDriver.GamepadsIds)
+        {
+            using IGamepad gamepad = _mainWindow.InputManager.GamepadDriver.GetGamepad(id);
+
+            if (gamepad != null)
             {
-                using IGamepad gamepad = _mainWindow.InputManager.GamepadDriver.GetGamepad(id);
-
-                if (gamepad != null)
-                {
-                    string name = GetUniqueGamepadName(gamepad, ref controllerNumber);
-                    Devices.Add((DeviceType.Controller, id, name));
-                }
+                string name = GetUniqueGamepadName(gamepad, ref controllerNumber);
+                Devices.Add(new(DeviceType.Controller, id, name));
             }
-
-            DeviceList.AddRange(Devices.Select(x => x.Name));
-            Device = Math.Min(Device, DeviceList.Count);
         }
     }
 
-    private string GetProfileBasePath()
+    private bool _isLoaded;
+
+    public bool IsLoaded
     {
-        string path = AppDataManager.ProfilesDirPath;
-        var type = Devices[Device == -1 ? 0 : Device].Type;
-
-        if (type == DeviceType.Keyboard)
+        get => _isLoaded;
+        private set
         {
-            path = Path.Combine(path, KeyboardString);
+            OnPropertyChanging();
+            _isLoaded = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CanSaveProfile));
         }
-        else if (type == DeviceType.Controller)
-        {
-            path = Path.Combine(path, ControllerString);
-        }
-
-        return path;
     }
 
     private void LoadProfiles()
     {
         ProfilesList.Clear();
+        ProfilesList.Add(LocaleManager.Instance[LocaleKeys.ControllerSettingsProfileDefault]);
 
-        string basePath = GetProfileBasePath();
-
-        if (!Directory.Exists(basePath))
+        string basePath = AppDataManager.ProfilesDirPath;
+        if (Directory.Exists(basePath))
         {
-            Directory.CreateDirectory(basePath);
-        }
+            foreach (string profile in Directory.GetFiles(basePath, "*.json", SearchOption.AllDirectories))
+            {
+                var profileName = Path.GetFileNameWithoutExtension(profile);
+                if (ProfilesList.Contains(profileName))
+                {
+                    continue;
+                }
 
-        ProfilesList.Add((LocaleManager.Instance[LocaleKeys.ControllerSettingsProfileDefault]));
-
-        foreach (string profile in Directory.GetFiles(basePath, "*.json", SearchOption.AllDirectories))
-        {
-            ProfilesList.Add(Path.GetFileNameWithoutExtension(profile));
-        }
-
-        if (string.IsNullOrWhiteSpace(ProfileName))
-        {
-            ProfileName = LocaleManager.Instance[LocaleKeys.ControllerSettingsProfileDefault];
+                ProfilesList.Add(profileName);
+            }
         }
     }
 
-    public InputConfig LoadDefaultConfiguration()
+    /// <summary>
+    /// Loads the default profile.
+    /// </summary>
+    public void LoadDefaultProfile()
     {
-        var activeDevice = Devices.FirstOrDefault();
-
-        if (Devices.Count > 0 && Device < Devices.Count && Device >= 0)
-        {
-            activeDevice = Devices[Device];
-        }
-
-        InputConfig config;
-        if (activeDevice.Type == DeviceType.Keyboard)
-        {
-            string id = activeDevice.Id;
-
-            config = new StandardKeyboardInputConfig
-            {
-                Version = InputConfig.CurrentVersion,
-                Backend = InputBackendType.WindowKeyboard,
-                Id = id,
-                ControllerType = ControllerType.ProController,
-                LeftJoycon = new LeftJoyconCommonConfig<Key>
-                {
-                    DpadUp = Key.Up,
-                    DpadDown = Key.Down,
-                    DpadLeft = Key.Left,
-                    DpadRight = Key.Right,
-                    ButtonMinus = Key.Minus,
-                    ButtonL = Key.E,
-                    ButtonZl = Key.Q,
-                    ButtonSl = Key.Unbound,
-                    ButtonSr = Key.Unbound,
-                },
-                LeftJoyconStick =
-                    new JoyconConfigKeyboardStick<Key>
-                    {
-                        StickUp = Key.W,
-                        StickDown = Key.S,
-                        StickLeft = Key.A,
-                        StickRight = Key.D,
-                        StickButton = Key.F,
-                    },
-                RightJoycon = new RightJoyconCommonConfig<Key>
-                {
-                    ButtonA = Key.Z,
-                    ButtonB = Key.X,
-                    ButtonX = Key.C,
-                    ButtonY = Key.V,
-                    ButtonPlus = Key.Plus,
-                    ButtonR = Key.U,
-                    ButtonZr = Key.O,
-                    ButtonSl = Key.Unbound,
-                    ButtonSr = Key.Unbound,
-                },
-                RightJoyconStick = new JoyconConfigKeyboardStick<Key>
-                {
-                    StickUp = Key.I,
-                    StickDown = Key.K,
-                    StickLeft = Key.J,
-                    StickRight = Key.L,
-                    StickButton = Key.H,
-                },
-            };
-        }
-        else if (activeDevice.Type == DeviceType.Controller)
-        {
-            bool isNintendoStyle = Devices.ToList().Find(x => x.Id == activeDevice.Id).Name.Contains("Nintendo");
-
-            string id = activeDevice.Id.Split(" ")[0];
-
-            config = new StandardControllerInputConfig
-            {
-                Version = InputConfig.CurrentVersion,
-                Backend = InputBackendType.GamepadSDL2,
-                Id = id,
-                ControllerType = ControllerType.ProController,
-                DeadzoneLeft = 0.1f,
-                DeadzoneRight = 0.1f,
-                RangeLeft = 1.0f,
-                RangeRight = 1.0f,
-                TriggerThreshold = 0.5f,
-                LeftJoycon = new LeftJoyconCommonConfig<ConfigGamepadInputId>
-                {
-                    DpadUp = ConfigGamepadInputId.DpadUp,
-                    DpadDown = ConfigGamepadInputId.DpadDown,
-                    DpadLeft = ConfigGamepadInputId.DpadLeft,
-                    DpadRight = ConfigGamepadInputId.DpadRight,
-                    ButtonMinus = ConfigGamepadInputId.Minus,
-                    ButtonL = ConfigGamepadInputId.LeftShoulder,
-                    ButtonZl = ConfigGamepadInputId.LeftTrigger,
-                    ButtonSl = ConfigGamepadInputId.Unbound,
-                    ButtonSr = ConfigGamepadInputId.Unbound,
-                },
-                LeftJoyconStick = new JoyconConfigControllerStick<ConfigGamepadInputId, ConfigStickInputId>
-                {
-                    Joystick = ConfigStickInputId.Left,
-                    StickButton = ConfigGamepadInputId.LeftStick,
-                    InvertStickX = false,
-                    InvertStickY = false,
-                },
-                RightJoycon = new RightJoyconCommonConfig<ConfigGamepadInputId>
-                {
-                    ButtonA = isNintendoStyle ? ConfigGamepadInputId.A : ConfigGamepadInputId.B,
-                    ButtonB = isNintendoStyle ? ConfigGamepadInputId.B : ConfigGamepadInputId.A,
-                    ButtonX = isNintendoStyle ? ConfigGamepadInputId.X : ConfigGamepadInputId.Y,
-                    ButtonY = isNintendoStyle ? ConfigGamepadInputId.Y : ConfigGamepadInputId.X,
-                    ButtonPlus = ConfigGamepadInputId.Plus,
-                    ButtonR = ConfigGamepadInputId.RightShoulder,
-                    ButtonZr = ConfigGamepadInputId.RightTrigger,
-                    ButtonSl = ConfigGamepadInputId.Unbound,
-                    ButtonSr = ConfigGamepadInputId.Unbound,
-                },
-                RightJoyconStick = new JoyconConfigControllerStick<ConfigGamepadInputId, ConfigStickInputId>
-                {
-                    Joystick = ConfigStickInputId.Right,
-                    StickButton = ConfigGamepadInputId.RightStick,
-                    InvertStickX = false,
-                    InvertStickY = false,
-                },
-                Motion = new StandardMotionConfigController
-                {
-                    MotionBackend = MotionInputBackendType.GamepadDriver,
-                    EnableMotion = true,
-                    Sensitivity = 100,
-                    GyroDeadzone = 1,
-                },
-                Rumble = new RumbleConfigController
-                {
-                    StrongRumble = 1f,
-                    WeakRumble = 1f,
-                    EnableRumble = false,
-                },
-            };
-        }
-        else
-        {
-            throw new NotSupportedException($"Device type {activeDevice.Type} is not supported.");
-        }
-
-        config.PlayerIndex = _playerId;
-
-        return config;
+        ProfileName = ProfilesList.FirstOrDefault();
     }
 
+    /// <summary>
+    /// Loads the currently configured profile.
+    /// </summary>
     public async void LoadProfile()
     {
-        if (Device == 0)
+        if (string.IsNullOrEmpty(ProfileName))
         {
             return;
         }
 
-        InputConfig config = null;
-
-        if (string.IsNullOrWhiteSpace(ProfileName))
+        var profileConfigFile = AppDataManager.GetProfileConfigPath(ProfileName);
+        if (!File.Exists(profileConfigFile))
         {
+            // The expected profile doesn't exist on disk, remove it from the list.
+            var index = ProfilesList.IndexOf(ProfileName);
+            if (index != -1)
+            {
+                ProfilesList.RemoveAt(index);
+            }
+
             return;
         }
 
-        if (ProfileName == LocaleManager.Instance[LocaleKeys.ControllerSettingsProfileDefault])
+        ProfileFileFormat profile;
+
+        try
         {
-            config = LoadDefaultConfiguration();
+            profile = ProfileFileFormat.Read(profileConfigFile);
         }
-        else
+        catch (InvalidOperationException)
         {
-            string path = Path.Combine(GetProfileBasePath(), ProfileName + ".json");
+            _logger.LogError(new EventId((int)LogClass.Configuration, nameof(LogClass.Configuration)),
+                "Profile {ProfileName} is incompatible with the current input configuration system.", ProfileName);
 
-            if (!File.Exists(path))
-            {
-                int index = ProfilesList.IndexOf(ProfileName);
-                if (index != -1)
-                {
-                    ProfilesList.RemoveAt(index);
-                }
-                return;
-            }
-
-            try
-            {
-                // config = JsonHelper.DeserializeFromFile(path, _serializerContext.InputConfig);
-                throw new NotImplementedException();
-            }
-            catch (JsonException) { }
-            catch (InvalidOperationException)
-            {
-                _logger.LogError(new EventId((int)LogClass.Configuration, nameof(LogClass.Configuration)),
-                    "Profile {ProfileName} is incompatible with the current input configuration system.", ProfileName);
-
-                await ContentDialogHelper.CreateErrorDialog(LocaleManager.Instance.UpdateAndGetDynamicValue(LocaleKeys.DialogProfileInvalidProfileErrorMessage, ProfileName));
-
-                return;
-            }
+            await ContentDialogHelper.CreateErrorDialog(LocaleManager.Instance.UpdateAndGetDynamicValue(LocaleKeys.DialogProfileInvalidProfileErrorMessage, ProfileName));
+            return;
         }
 
-        if (config != null)
-        {
-            _isLoaded = false;
-
-            LoadConfiguration(config);
-
-            LoadDevice();
-
-            _isLoaded = true;
-
-            NotifyChanges();
-        }
+        LoadProfile(profile);
+        SelectedPlayer = Players.FirstOrDefault();
     }
 
-    public async void SaveProfile()
+    private void LoadProfile(ProfileFileFormat profile)
     {
-        if (Device == 0)
-        {
-            return;
-        }
+        IsLoaded = false;
 
-        if (ConfigViewModel == null)
-        {
-            return;
-        }
+        SelectedPlayer = null;
+        Players.Clear();
 
-        if (ProfileName == LocaleManager.Instance[LocaleKeys.ControllerSettingsProfileDefault])
+        foreach (var player in AvailablePlayers)
         {
-            await ContentDialogHelper.CreateErrorDialog(LocaleManager.Instance[LocaleKeys.DialogProfileDefaultProfileOverwriteErrorMessage]);
+            string deviceId = "disabled";
+            DeviceType deviceType = DeviceType.None;
+            ControllerType controllerType = ControllerType.ProController;
 
-            return;
-        }
-        else
-        {
-            bool validFileName = ProfileName.IndexOfAny(Path.GetInvalidFileNameChars()) == -1;
-
-            if (validFileName)
+            if (player.Id == PlayerIndex.Handheld)
             {
-                string path = Path.Combine(GetProfileBasePath(), ProfileName + ".json");
+                // The handheld player requires the handheld controller.
+                controllerType = ControllerType.Handheld;
+            }
 
-                InputConfig config = null;
-
-                if (IsKeyboard)
-                {
-                    config = (ConfigViewModel as KeyboardInputViewModel).Config.GetConfig();
-                }
-                else if (IsController)
-                {
-                    config = (ConfigViewModel as ControllerInputViewModel).Config.GetConfig();
-                }
-
-                config.ControllerType = Controllers[_controller].Type;
-
-                // string jsonString = JsonHelper.Serialize(config, _serializerContext.InputConfig);
-                // await File.WriteAllTextAsync(path, jsonString);
-
-                throw new NotImplementedException();
-
-                LoadProfiles();
+            var keyboardConfig = profile.InputOptions.KeyboardBindings.SingleOrDefault(o => o.PlayerIndex == player.Id);
+            if (keyboardConfig == null)
+            {
+                keyboardConfig = StandardKeyboardInputConfig.CreateDefault();
+                keyboardConfig.PlayerIndex = player.Id;
             }
             else
             {
-                await ContentDialogHelper.CreateErrorDialog(LocaleManager.Instance[LocaleKeys.DialogProfileInvalidProfileNameErrorMessage]);
+                deviceId = keyboardConfig.Id;
+                deviceType = DeviceType.Keyboard;
+                controllerType = keyboardConfig.ControllerType;
             }
+
+            var controllerConfig = profile.InputOptions.ControllerBindings.SingleOrDefault(o => o.PlayerIndex == player.Id);
+            if (controllerConfig == null)
+            {
+                controllerConfig = StandardControllerInputConfig.CreateDefault();
+                controllerConfig.PlayerIndex = player.Id;
+            }
+            else
+            {
+                deviceId = controllerConfig.Id;
+                deviceType = DeviceType.Controller;
+                controllerType = controllerConfig.ControllerType;
+            }
+
+            var controllers = GetControllersForPlayer(player.Id);
+
+            Players.Add(new PlayerInputViewModel
+            {
+                Player = player,
+                Device = Devices.SingleOrDefault(o => o.Type == deviceType && o.Id == deviceId),
+                Controller = controllers.SingleOrDefault(o => o.Type == controllerType),
+                KeyboardConfig = new KeyboardInputViewModel(this, new KeyboardInputConfig(keyboardConfig)),
+                ControllerConfig = new ControllerInputViewModel(this, new GamepadInputConfig(controllerConfig))
+            });
+        }
+
+        IsLoaded = true;
+    }
+
+    private void LoadPlayer()
+    {
+        if (SelectedPlayer == null)
+        {
+            Controllers = GetControllersForPlayer(PlayerIndex.Player1);
+        }
+        else
+        {
+            Controllers = GetControllersForPlayer(SelectedPlayer.Player.Id);
+        }
+
+        OnPropertyChanged(nameof(Device));
+        OnPropertyChanged(nameof(ShowSettings));
+        OnPropertyChanged(nameof(IsController));
+        OnPropertyChanged(nameof(IsKeyboard));
+        OnPropertyChanged(nameof(Controller));
+        OnPropertyChanged(nameof(IsLeft));
+        OnPropertyChanged(nameof(IsRight));
+
+        RefreshControllerImage();
+        LoadInputDriver();
+
+        NotifyChanges();
+    }
+
+    public bool CanSaveProfile => IsLoaded;
+
+    public async void SaveProfile()
+    {
+        bool isNewProfile = false;
+
+        var profileName = ProfileName;
+        if (string.IsNullOrEmpty(profileName) && !string.IsNullOrWhiteSpace(CustomProfileName))
+        {
+            profileName = CustomProfileName;
+            isNewProfile = true;
+        }
+
+        bool validFileName = !string.IsNullOrWhiteSpace(profileName) && profileName.IndexOfAny(Path.GetInvalidFileNameChars()) == -1;
+        if (!validFileName)
+        {
+            await ContentDialogHelper.CreateErrorDialog(LocaleManager.Instance[LocaleKeys.DialogProfileInvalidProfileNameErrorMessage]);
+            return;
+        }
+
+        var profileFileName = AppDataManager.GetProfileConfigPath(profileName!);
+        ProfileFileFormat profile = new();
+
+        profile.InputOptions.ControllerBindings = Players.Where(o => o.IsController).Select(o =>
+        {
+            var result = o.ControllerConfig.Config.GetConfig();
+
+            result.PlayerIndex = o.Player.Id;
+            result.Id = o.Device!.Id;
+            result.ControllerType = o.Controller!.Type;
+
+            return result;
+        }).ToList();
+
+        profile.InputOptions.KeyboardBindings = Players.Where(o => o.IsKeyboard).Select(o =>
+        {
+            var result = o.KeyboardConfig.Config.GetConfig();
+
+            result.PlayerIndex = o.Player.Id;
+            result.Id = o.Device!.Id;
+            result.ControllerType = o.Controller!.Type;
+
+            return result;
+        }).ToList();
+
+        profile.Save(profileFileName);
+
+        if (isNewProfile)
+        {
+            // The profile is new, reload the list of profiles and activate it.
+            LoadProfiles();
+            ProfileName = profileName;
+            CustomProfileName = null;
         }
     }
 
+    public bool CanRemoveProfile => !string.IsNullOrEmpty(ProfileName)
+        && !string.Equals(ProfileName, LocaleManager.Instance[LocaleKeys.ControllerSettingsProfileDefault], StringComparison.CurrentCulture)
+        && File.Exists(AppDataManager.GetProfileConfigPath(ProfileName));
+
     public async void RemoveProfile()
     {
-        if (Device == 0 || ProfileName == LocaleManager.Instance[LocaleKeys.ControllerSettingsProfileDefault] || ProfilesList.IndexOf(ProfileName) == -1)
+        if (string.IsNullOrEmpty(ProfileName))
         {
             return;
         }
@@ -807,97 +630,36 @@ public class InputViewModel : BaseModel, IDisposable
 
         if (result == UserResult.Yes)
         {
-            string path = Path.Combine(GetProfileBasePath(), ProfileName + ".json");
-
+            string path = AppDataManager.GetProfileConfigPath(ProfileName);
             if (File.Exists(path))
             {
                 File.Delete(path);
             }
 
             LoadProfiles();
+            ProfileName = ProfilesList.FirstOrDefault();
         }
-    }
-
-    public void Save()
-    {
-        IsModified = false;
-
-        List<InputConfig> newConfig = new();
-
-        newConfig.AddRange(ConfigurationState.Instance.Hid.InputConfig.Value);
-
-        newConfig.Remove(newConfig.Find(x => x == null));
-
-        if (Device == 0)
-        {
-            newConfig.Remove(newConfig.Find(x => x.PlayerIndex == this.PlayerId));
-        }
-        else
-        {
-            var device = Devices[Device];
-
-            if (device.Type == DeviceType.Keyboard)
-            {
-                var inputConfig = (ConfigViewModel as KeyboardInputViewModel).Config;
-                inputConfig.Id = device.Id;
-            }
-            else
-            {
-                var inputConfig = (ConfigViewModel as ControllerInputViewModel).Config;
-                inputConfig.Id = device.Id.Split(" ")[0];
-            }
-
-            var config = !IsController
-                ? (ConfigViewModel as KeyboardInputViewModel).Config.GetConfig()
-                : (ConfigViewModel as ControllerInputViewModel).Config.GetConfig();
-            config.ControllerType = Controllers[_controller].Type;
-            config.PlayerIndex = _playerId;
-
-            int i = newConfig.FindIndex(x => x.PlayerIndex == PlayerId);
-            if (i == -1)
-            {
-                newConfig.Add(config);
-            }
-            else
-            {
-                newConfig[i] = config;
-            }
-        }
-
-        _mainWindow.ViewModel.AppHost?.NpadManager.ReloadConfiguration(newConfig, ConfigurationState.Instance.Hid.EnableKeyboard, ConfigurationState.Instance.Hid.EnableMouse);
-
-        // Atomically replace and signal input change.
-        // NOTE: Do not modify InputConfig.Value directly as other code depends on the on-change event.
-        ConfigurationState.Instance.Hid.InputConfig.Value = newConfig;
-    }
-
-    public void NotifyChange(string property)
-    {
-        OnPropertyChanged(property);
     }
 
     public void NotifyChanges()
     {
-        OnPropertyChanged(nameof(ConfigViewModel));
-        OnPropertyChanged(nameof(IsController));
-        OnPropertyChanged(nameof(ShowSettings));
-        OnPropertyChanged(nameof(IsKeyboard));
-        OnPropertyChanged(nameof(IsRight));
-        OnPropertyChanged(nameof(IsLeft));
         NotifyChangesEvent?.Invoke();
     }
 
     public void Dispose()
     {
+        Dispose(true);
         GC.SuppressFinalize(this);
+    }
 
+    protected virtual void Dispose(bool disposing)
+    {
         _mainWindow.InputManager.GamepadDriver.OnGamepadConnected -= HandleOnGamepadConnected;
         _mainWindow.InputManager.GamepadDriver.OnGamepadDisconnected -= HandleOnGamepadDisconnected;
 
         _mainWindow.ViewModel.AppHost?.NpadManager.UnblockInputUpdates();
 
         SelectedGamepad?.Dispose();
-
         AvaloniaKeyboardDriver.Dispose();
     }
 }

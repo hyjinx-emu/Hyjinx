@@ -1,0 +1,26 @@
+name: Validate locale keys
+description: Checks that all locale keys match en_US.json
+
+inputs:
+  locales_path:
+    description: Path to the directory containing the locale files.
+    required: false
+    default: src/Hyjinx/Assets/Locales
+  authoritative_source:
+    description: File name of the JSON file containing the authoritative locale keys.
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Compare locale keys
+      shell: pwsh
+      working-directory: ${{ github.workspace }}
+      env:
+        LOCALES_PATH: ${{ inputs.locales_path }}
+        AUTHORITATIVE_SOURCE: ${{ inputs.authoritative_source }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        & (Join-Path $env:ACTION_PATH 'scripts/validate_locale_keys.ps1') `
+          -LocalesPath $env:LOCALES_PATH `
+          -AuthoritativeSource $env:AUTHORITATIVE_SOURCE

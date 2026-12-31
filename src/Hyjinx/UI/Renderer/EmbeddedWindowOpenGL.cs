@@ -4,6 +4,7 @@ using Hyjinx.Graphics.GAL;
 using Hyjinx.Graphics.OpenGL;
 using Hyjinx.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OpenTK.Graphics.OpenGL;
 using SPB.Graphics;
 using SPB.Graphics.Exceptions;
@@ -23,6 +24,9 @@ public partial class EmbeddedWindowOpenGL : EmbeddedWindow
     private SwappableNativeWindowBase _window;
 
     public OpenGLContextBase Context { get; set; }
+
+    public EmbeddedWindowOpenGL(IOptionsMonitor<ConfigurationFileFormat> options)
+        : base(options) { }
 
     protected override void OnWindowDestroying()
     {
@@ -49,7 +53,7 @@ public partial class EmbeddedWindowOpenGL : EmbeddedWindow
         }
 
         var flags = OpenGLContextFlags.Compat;
-        if (ConfigurationState.Instance.Logger.GraphicsDebugLevel != GraphicsDebugLevel.None)
+        if (Options.CurrentValue.LoggingGraphicsDebugLevel != GraphicsDebugLevel.None)
         {
             flags |= OpenGLContextFlags.Debug;
         }

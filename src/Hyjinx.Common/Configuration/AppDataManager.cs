@@ -8,6 +8,10 @@ namespace Hyjinx.Common.Configuration;
 
 public partial class AppDataManager
 {
+    public const string DefaultNandDir = "bis";
+    public const string DefaultSdcardDir = "sdcard";
+    private const string DefaultModsDir = "mods";
+
     private const string DefaultBaseDir = "Hyjinx";
     private const string DefaultPortableDir = "portable";
 
@@ -32,12 +36,7 @@ public partial class AppDataManager
     public static string ProfilesDirPath { get; private set; }
     public static string KeysDirPath { get; private set; }
     public static string KeysDirPathUser { get; }
-
     public static string LogsDirPath { get; private set; }
-
-    public const string DefaultNandDir = "bis";
-    public const string DefaultSdcardDir = "sdcard";
-    private const string DefaultModsDir = "mods";
 
     public static string? CustomModsPath { get; set; }
     public static string? CustomSdModsPath { get; set; }
@@ -55,7 +54,6 @@ public partial class AppDataManager
     public static void Initialize(string? baseDirPath = null)
     {
         string appDataPath = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-
         if (appDataPath.Length == 0)
         {
             appDataPath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -265,15 +263,18 @@ public partial class AppDataManager
         }
     }
 
+    public static string GetProfileConfigPath(string profileName) =>
+        Path.GetFullPath(Path.Combine(ProfilesDirPath, $"{profileName}.json"));
+
     public static string GetUserConfigPath() =>
-        Path.Combine(BaseDirPath, ConfigFileName);
+        Path.GetFullPath(Path.Combine(BaseDirPath, ConfigFileName));
 
     public static string GetGameConfigPath(string applicationId) =>
-        Path.Combine(GamesDirPath, applicationId, ConfigFileName);
+        Path.GetFullPath(Path.Combine(GamesDirPath, applicationId, ConfigFileName));
 
     public static string GetModsPath() =>
-        CustomModsPath ?? Directory.CreateDirectory(Path.Combine(BaseDirPath, DefaultModsDir)).FullName;
+        Path.GetFullPath(CustomModsPath ?? Directory.CreateDirectory(Path.Combine(BaseDirPath, DefaultModsDir)).FullName);
 
     public static string GetSdModsPath() =>
-        CustomSdModsPath ?? Directory.CreateDirectory(Path.Combine(BaseDirPath, DefaultSdcardDir, "atmosphere")).FullName;
+        Path.GetFullPath(CustomSdModsPath ?? Directory.CreateDirectory(Path.Combine(BaseDirPath, DefaultSdcardDir, "atmosphere")).FullName);
 }

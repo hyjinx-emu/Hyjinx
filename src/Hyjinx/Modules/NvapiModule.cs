@@ -2,6 +2,8 @@ using Hyjinx.Ava.Configuration;
 using Hyjinx.Extensions.Abstractions;
 using Hyjinx.Graphics.Nvapi;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using System;
 
 namespace Hyjinx.Ava.Modules;
 
@@ -18,12 +20,53 @@ internal class NvapiModule : IModule
     /// <summary>
     /// A mechanism to initialize the NVAPI driver.
     /// </summary>
-    private class NvapiInitializer : ISupportInitialization
+    private sealed class NvapiInitializer : ISupportInitialization, IDisposable
     {
+        private readonly IOptionsMonitor<ConfigurationFileFormat> options;
+        private readonly IDisposable? onOptionsChangedSubscription;
+
+        public NvapiInitializer(IOptionsMonitor<ConfigurationFileFormat> options)
+        {
+            this.options = options;
+            onOptionsChangedSubscription = options.OnChange(OnOptionsChanged);
+        }
+
+        ~NvapiInitializer()
+        {
+            Dispose(false);
+        }
+
+        public void Dispose()
+        {
+            Dispose(true);
+            GC.SuppressFinalize(this);
+        }
+
+        private void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                onOptionsChangedSubscription?.Dispose();
+            }
+        }
+
         public void Initialize()
         {
             // Enable OGL multithreading on the driver, and some other flags.
-            DriverUtilities.InitDriverConfig(ConfigurationState.Instance.Graphics.BackendThreading == BackendThreading.Off);
+            var oglThreading = IsOglThreadingEnabled(options.CurrentValue);
+            DriverUtilities.InitDriverConfig(oglThreading);
+        }
+
+        private void OnOptionsChanged(ConfigurationFileFormat config)
+        {
+            // Toggle OGL multithreading on the driver when the configuration changes.
+            var oglThreading = IsOglThreadingEnabled(config);
+            DriverUtilities.ToggleOGLThreading(oglThreading);
+        }
+
+        private static bool IsOglThreadingEnabled(ConfigurationFileFormat config)
+        {
+            return config.BackendThreading == BackendThreading.Off;
         }
     }
 }

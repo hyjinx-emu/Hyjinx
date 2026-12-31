@@ -1,60 +1,91 @@
+using Avalonia;
 using Avalonia.Controls;
-using Hyjinx.Ava.Localization;
-using Hyjinx.Ava.UI.Helpers;
-using Hyjinx.Ava.UI.Models;
+using Avalonia.Data;
 using Hyjinx.Ava.UI.ViewModels.Input;
+using System;
+using System.ComponentModel;
 
 namespace Hyjinx.Ava.UI.Views.Input;
 
-public partial class InputView : UserControl
+public partial class InputView : UserControl, IDisposable
 {
-    private bool _dialogOpen;
+    public static readonly StyledProperty<string?> ProfileNameProperty =
+        AvaloniaProperty.Register<InputView, string?>(
+            nameof(ProfileName),
+            defaultBindingMode: BindingMode.TwoWay);
+
+    /// <summary>
+    /// The profile name which is active.
+    /// </summary>
+    public string? ProfileName
+    {
+        get => GetValue(ProfileNameProperty);
+        set => SetValue(ProfileNameProperty, value);
+    }
+
     private InputViewModel ViewModel { get; set; }
 
     public InputView()
     {
         DataContext = ViewModel = new InputViewModel(this);
+        ViewModel.PropertyChanged += ViewModel_PropertyChanged;
 
         InitializeComponent();
     }
 
-    public void SaveCurrentProfile()
+    ~InputView()
     {
-        ViewModel.Save();
+        Dispose(false);
     }
 
-    private async void PlayerIndexBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    public void LoadDefaultProfile()
     {
-        if (ViewModel.IsModified && !_dialogOpen)
+        ViewModel.LoadDefaultProfile();
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        if (change.Property == ProfileNameProperty)
         {
-            _dialogOpen = true;
-
-            var result = await ContentDialogHelper.CreateConfirmationDialog(
-                LocaleManager.Instance[LocaleKeys.DialogControllerSettingsModifiedConfirmMessage],
-                LocaleManager.Instance[LocaleKeys.DialogControllerSettingsModifiedConfirmSubMessage],
-                LocaleManager.Instance[LocaleKeys.InputDialogYes],
-                LocaleManager.Instance[LocaleKeys.InputDialogNo],
-                LocaleManager.Instance[LocaleKeys.HyjinxConfirm]);
-
-            if (result == UserResult.Yes)
+            var newValue = change.GetNewValue<string?>();
+            if (!string.Equals(ViewModel.ProfileName, newValue, System.StringComparison.CurrentCulture))
             {
-                ViewModel.Save();
+                ViewModel.ProfileName = newValue;
             }
+        }
 
-            _dialogOpen = false;
+        base.OnPropertyChanged(change);
+    }
 
-            ViewModel.IsModified = false;
-
-            if (e.AddedItems.Count > 0)
+    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ViewModel.ProfileName))
+        {
+            var newValue = ViewModel.ProfileName;
+            if (!string.Equals(ProfileName, newValue, System.StringComparison.CurrentCulture))
             {
-                var player = (PlayerModel)e.AddedItems[0];
-                ViewModel.PlayerId = player.Id;
+                ProfileName = newValue;
             }
         }
     }
 
     public void Dispose()
     {
-        ViewModel.Dispose();
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
+            ViewModel.Dispose();
+        }
+    }
+
+    private void ProfileBox_TextSubmitted(FluentAvalonia.UI.Controls.FAComboBox sender, FluentAvalonia.UI.Controls.FAComboBoxTextSubmittedEventArgs args)
+    {
+        ViewModel.CustomProfileName = args.Text;
     }
 }

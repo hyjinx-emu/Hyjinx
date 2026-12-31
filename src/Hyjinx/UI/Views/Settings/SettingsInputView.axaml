@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl x:Name="self"
     x:Class="Hyjinx.Ava.UI.Views.Settings.SettingsInputView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -29,7 +29,7 @@
                     </Grid.RowDefinitions>
                     <views:InputView
                         Grid.Row="0"
-                        Name="InputView" />
+                        Name="InputView" ProfileName="{Binding ProfileName, ElementName=self}" />
                     <StackPanel
                         Orientation="Vertical"
                         Grid.Row="2">

@@ -32,17 +32,6 @@
             Grid.Row="1"
             IsVisible="False"
             KeyboardNavigation.IsTabStop="False"/>
-        <Grid Name="Pages" IsVisible="False" Grid.Row="2">
-            <settings:SettingsUiView Name="UiPage" />
-            <settings:SettingsInputView Name="InputPage" />
-            <settings:SettingsHotkeysView Name="HotkeysPage" />
-            <settings:SettingsSystemView Name="SystemPage" />
-            <settings:SettingsCPUView Name="CpuPage" />
-            <settings:SettingsGraphicsView Name="GraphicsPage" />
-            <settings:SettingsAudioView Name="AudioPage" />
-            <settings:SettingsNetworkView Name="NetworkPage" />
-            <settings:SettingsLoggingView Name="LoggingPage" />
-        </Grid>
         <ui:NavigationView
             Grid.Row="1"
             IsSettingsVisible="False"
@@ -52,7 +41,8 @@
             Margin="2,10,10,0"
             VerticalAlignment="Stretch"
             HorizontalAlignment="Stretch"
-            OpenPaneLength="200">
+            OpenPaneLength="200"
+            SelectionChanged="NavPanel_SelectionChanged">
             <ui:NavigationView.MenuItems>
                 <ui:NavigationViewItem
                     IsSelected="True"
@@ -117,11 +107,11 @@
                 HotKey="Enter"
                 Classes="accent"
                 Content="{locale:Locale SettingsButtonOk}"
-                Command="{Binding OkButton}" />
+                Click="OkButton_Click" />
             <Button
                 HotKey="Escape"
                 Content="{locale:Locale SettingsButtonCancel}"
-                Command="{Binding CancelButton}" />
+                Click="CancelButton_Click" />
         </ReversibleStackPanel>
     </Grid>
 </window:StyleableWindow>

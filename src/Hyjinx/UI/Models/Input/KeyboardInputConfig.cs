@@ -365,57 +365,52 @@ public class KeyboardInputConfig : BaseModel
         }
     }
 
-    public InputConfig GetConfig()
+    public StandardKeyboardInputConfig GetConfig() => new StandardKeyboardInputConfig
     {
-        var config = new StandardKeyboardInputConfig
+        Id = Id,
+        Backend = InputBackendType.WindowKeyboard,
+        PlayerIndex = PlayerIndex,
+        ControllerType = ControllerType,
+        LeftJoycon = new LeftJoyconCommonConfig<Key>
         {
-            Id = Id,
-            Backend = InputBackendType.WindowKeyboard,
-            PlayerIndex = PlayerIndex,
-            ControllerType = ControllerType,
-            LeftJoycon = new LeftJoyconCommonConfig<Key>
-            {
-                DpadUp = DpadUp,
-                DpadDown = DpadDown,
-                DpadLeft = DpadLeft,
-                DpadRight = DpadRight,
-                ButtonL = ButtonL,
-                ButtonMinus = ButtonMinus,
-                ButtonZl = ButtonZl,
-                ButtonSl = LeftButtonSl,
-                ButtonSr = LeftButtonSr,
-            },
-            RightJoycon = new RightJoyconCommonConfig<Key>
-            {
-                ButtonA = ButtonA,
-                ButtonB = ButtonB,
-                ButtonX = ButtonX,
-                ButtonY = ButtonY,
-                ButtonPlus = ButtonPlus,
-                ButtonSl = RightButtonSl,
-                ButtonSr = RightButtonSr,
-                ButtonR = ButtonR,
-                ButtonZr = ButtonZr,
-            },
-            LeftJoyconStick = new JoyconConfigKeyboardStick<Key>
-            {
-                StickUp = LeftStickUp,
-                StickDown = LeftStickDown,
-                StickRight = LeftStickRight,
-                StickLeft = LeftStickLeft,
-                StickButton = LeftStickButton,
-            },
-            RightJoyconStick = new JoyconConfigKeyboardStick<Key>
-            {
-                StickUp = RightStickUp,
-                StickDown = RightStickDown,
-                StickLeft = RightStickLeft,
-                StickRight = RightStickRight,
-                StickButton = RightStickButton,
-            },
-            Version = InputConfig.CurrentVersion,
-        };
-
-        return config;
-    }
+            DpadUp = DpadUp,
+            DpadDown = DpadDown,
+            DpadLeft = DpadLeft,
+            DpadRight = DpadRight,
+            ButtonL = ButtonL,
+            ButtonMinus = ButtonMinus,
+            ButtonZl = ButtonZl,
+            ButtonSl = LeftButtonSl,
+            ButtonSr = LeftButtonSr,
+        },
+        RightJoycon = new RightJoyconCommonConfig<Key>
+        {
+            ButtonA = ButtonA,
+            ButtonB = ButtonB,
+            ButtonX = ButtonX,
+            ButtonY = ButtonY,
+            ButtonPlus = ButtonPlus,
+            ButtonSl = RightButtonSl,
+            ButtonSr = RightButtonSr,
+            ButtonR = ButtonR,
+            ButtonZr = ButtonZr,
+        },
+        LeftJoyconStick = new JoyconConfigKeyboardStick<Key>
+        {
+            StickUp = LeftStickUp,
+            StickDown = LeftStickDown,
+            StickRight = LeftStickRight,
+            StickLeft = LeftStickLeft,
+            StickButton = LeftStickButton,
+        },
+        RightJoyconStick = new JoyconConfigKeyboardStick<Key>
+        {
+            StickUp = RightStickUp,
+            StickDown = RightStickDown,
+            StickLeft = RightStickLeft,
+            StickRight = RightStickRight,
+            StickButton = RightStickButton,
+        },
+        Version = InputConfig.CurrentVersion,
+    };
 }
