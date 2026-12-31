@@ -410,7 +410,6 @@ public class KeyboardInputConfig : BaseModel
             StickLeft = RightStickLeft,
             StickRight = RightStickRight,
             StickButton = RightStickButton,
-        },
-        Version = InputConfig.CurrentVersion,
+        }
     };
 }

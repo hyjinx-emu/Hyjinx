@@ -9,6 +9,16 @@ namespace Hyjinx.Ava.Configuration;
 internal class ProfileFileFormat
 {
     /// <summary>
+    /// The current version of the file format.
+    /// </summary>
+    public const int CurrentVersion = 1;
+
+    /// <summary>
+    /// The version of the file format.
+    /// </summary>
+    public int Version { get; set; } = CurrentVersion;
+
+    /// <summary>
     /// The input options.
     /// </summary>
     public InputOptions InputOptions { get; set; } = new();

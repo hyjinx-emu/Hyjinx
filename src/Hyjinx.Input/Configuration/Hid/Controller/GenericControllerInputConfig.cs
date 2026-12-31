@@ -28,10 +28,10 @@ public class GenericControllerInputConfig<TButton, TStick> : GenericInputConfigu
     /// </summary>
     public float DeadzoneLeft
     {
-        get => _deadzoneLeft; set
+        get => _deadzoneLeft;
+        set
         {
             _deadzoneLeft = MathF.Round(value, 3);
-            OnPropertyChanged();
         }
     }
 
@@ -40,10 +40,10 @@ public class GenericControllerInputConfig<TButton, TStick> : GenericInputConfigu
     /// </summary>
     public float DeadzoneRight
     {
-        get => _deadzoneRight; set
+        get => _deadzoneRight;
+        set
         {
             _deadzoneRight = MathF.Round(value, 3);
-            OnPropertyChanged();
         }
     }
 
@@ -62,10 +62,10 @@ public class GenericControllerInputConfig<TButton, TStick> : GenericInputConfigu
     /// </summary>
     public float TriggerThreshold
     {
-        get => _triggerThreshold; set
+        get => _triggerThreshold;
+        set
         {
             _triggerThreshold = MathF.Round(value, 3);
-            OnPropertyChanged();
         }
     }
 
