@@ -8,8 +8,10 @@ using System.Linq;
 
 namespace Hyjinx.HLE.Kernel.Generators;
 
+#pragma warning disable CS0162
+
 [Generator]
-class SyscallGenerator : ISourceGenerator
+sealed class SyscallGenerator : IIncrementalGenerator
 {
     private const string ClassNamespace = "Hyjinx.HLE.HOS.Kernel.SupervisorCall";
     private const string ClassName = "SyscallDispatch";
@@ -125,10 +127,8 @@ class SyscallGenerator : ISourceGenerator
         }
     }
 
-    public void Execute(GeneratorExecutionContext context)
+    private static void Execute(SourceProductionContext context, Compilation compilation, System.Collections.Immutable.ImmutableArray<MethodDeclarationSyntax> methods)
     {
-        SyscallSyntaxReceiver syntaxReceiver = (SyscallSyntaxReceiver)context.SyntaxReceiver;
-
         CodeGenerator generator = new CodeGenerator();
 
         generator.AppendLine("using Hyjinx.Logging.Abstractions;");
@@ -160,20 +160,20 @@ class SyscallGenerator : ISourceGenerator
 
         List<SyscallIdAndName> syscalls = new List<SyscallIdAndName>();
 
-        foreach (var method in syntaxReceiver.SvcImplementations)
+        foreach (var method in methods)
         {
-            GenerateMethod32(generator, context.Compilation, method);
-            GenerateMethod64(generator, context.Compilation, method);
+            GenerateMethod32(generator, compilation, method);
+            GenerateMethod64(generator, compilation, method);
 
             foreach (AttributeSyntax attribute in method.AttributeLists.SelectMany(attributeList =>
                          attributeList.Attributes.Where(attribute =>
-                             GetCanonicalTypeName(context.Compilation, attribute) == TypeSvcAttribute)))
+                             GetCanonicalTypeName(compilation, attribute) == TypeSvcAttribute)))
             {
-                syscalls.AddRange(from attributeArg in attribute.ArgumentList.Arguments
+                syscalls.AddRange(from attributeArg in attribute.ArgumentList!.Arguments
                                   where attributeArg.Expression.Kind() == SyntaxKind.NumericLiteralExpression
                                   select (LiteralExpressionSyntax)attributeArg.Expression
                                   into numericLiteral
-                                  select new SyscallIdAndName((int)numericLiteral.Token.Value, method.Identifier.Text));
+                                  select new SyscallIdAndName((int)numericLiteral.Token.Value!, method.Identifier.Text));
             }
         }
 
@@ -538,8 +538,29 @@ class SyscallGenerator : ISourceGenerator
                 GetCanonicalTypeName(compilation, attribute) == TypePointerSizedAttribute));
     }
 
-    public void Initialize(GeneratorInitializationContext context)
+    public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        context.RegisterForSyntaxNotifications(() => new SyscallSyntaxReceiver());
+        var methods = context.SyntaxProvider.CreateSyntaxProvider(
+            static (node, _) => node is MethodDeclarationSyntax method &&
+                method.AttributeLists.Any(attributeList => attributeList.Attributes.Any(attribute =>
+                    attribute.Name.ToString().Contains("Svc"))),
+            static (syntaxContext, _) =>
+            {
+                var method = (MethodDeclarationSyntax)syntaxContext.Node;
+                var classDeclaration = method.Ancestors().OfType<ClassDeclarationSyntax>().FirstOrDefault();
+                if (classDeclaration != null &&
+                    classDeclaration.AttributeLists.Any(attributeList => attributeList.Attributes.Any(attribute =>
+                        attribute.Name.ToString() == "SvcImpl")))
+                {
+                    return method;
+                }
+
+                return null;
+            }).Where(static method => method != null);
+
+        context.RegisterSourceOutput(context.CompilationProvider.Combine(methods.Collect()),
+            static (productionContext, pair) => Execute(productionContext, pair.Left, pair.Right));
     }
 }
+
+#pragma warning restore CS0162
