@@ -26,6 +26,9 @@ updates:
       Avalonia:
         patterns:
           - "*Avalonia*"
+      Microsoft.CodeAnalysis:
+        patterns:
+          - "Microsoft.CodeAnalysis*"
       Microsoft.Extensions:
         patterns:
           - "Microsoft.Extensions*"
