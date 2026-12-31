@@ -46,6 +46,11 @@ public class SDL2GamepadDriver : IGamepadDriver
         }
     }
 
+    ~SDL2GamepadDriver()
+    {
+        Dispose(false);
+    }
+
     private string GenerateGamepadId(int joystickIndex)
     {
         Guid guid = SDL_JoystickGetDeviceGUID(joystickIndex);
@@ -126,6 +131,12 @@ public class SDL2GamepadDriver : IGamepadDriver
         }
     }
 
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
     protected virtual void Dispose(bool disposing)
     {
         if (disposing)
@@ -146,12 +157,6 @@ public class SDL2GamepadDriver : IGamepadDriver
 
             SDL2Driver.Instance.Dispose();
         }
-    }
-
-    public void Dispose()
-    {
-        GC.SuppressFinalize(this);
-        Dispose(true);
     }
 
     public IGamepad GetGamepad(string id)
