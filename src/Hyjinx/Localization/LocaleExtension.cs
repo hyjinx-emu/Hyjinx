@@ -1,3 +1,4 @@
+using Avalonia.Data;
 using Avalonia.Data.Core;
 using Avalonia.Markup.Xaml;
 using Avalonia.Markup.Xaml.MarkupExtensions;
@@ -23,12 +24,9 @@ internal class LocaleExtension : MarkupExtension
 
         builder
             .Property(new ClrPropertyInfo("Item",
-            obj => (LocaleManager.Instance[keyToUse]),
+            obj => LocaleManager.Instance[keyToUse],
             null,
-            typeof(string)), (weakRef, iPropInfo) =>
-            {
-                return PropertyInfoAccessorFactory.CreateInpcPropertyAccessor(weakRef, iPropInfo);
-            });
+            typeof(string)), PropertyInfoAccessorFactory.CreateInpcPropertyAccessor);
 
         var path = builder.Build();
 

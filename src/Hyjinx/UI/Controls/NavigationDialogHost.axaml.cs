@@ -74,7 +74,7 @@ public partial class NavigationDialogHost : UserControl
         VirtualFileSystem ownerVirtualFileSystem, HorizonClient ownerHorizonClient)
     {
         var content = new NavigationDialogHost(ownerAccountManager, ownerContentManager, ownerVirtualFileSystem, ownerHorizonClient);
-        ContentDialog contentDialog = new()
+        FAContentDialog contentDialog = new()
         {
             Title = LocaleManager.Instance[LocaleKeys.UserProfileWindowTitle],
             PrimaryButtonText = "",

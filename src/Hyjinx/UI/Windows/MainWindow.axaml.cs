@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
 using Hyjinx.Ava.Configuration;
 using Hyjinx.Ava.Emulation;
@@ -102,7 +103,7 @@ internal partial class MainWindow : StyleableWindow
     /// <summary>
     /// Event handler for detecting OS theme change when using "Follow OS theme" option
     /// </summary>
-    private void OnPlatformColorValuesChanged(object sender, PlatformColorValues e)
+    private void OnPlatformColorValuesChanged(object? sender, PlatformColorValues e)
     {
         if (Application.Current is App app)
         {
@@ -110,9 +111,12 @@ internal partial class MainWindow : StyleableWindow
         }
     }
 
+    private IPlatformSettings? PlatformSettings { get; set; }
+
     protected override void OnClosed(EventArgs e)
     {
         base.OnClosed(e);
+
         if (PlatformSettings != null)
         {
             /// <summary>
@@ -266,7 +270,7 @@ internal partial class MainWindow : StyleableWindow
             LocaleManager.Instance[LocaleKeys.LinuxVmMaxMapCountDialogButtonUntilRestart],
             LocaleManager.Instance[LocaleKeys.LinuxVmMaxMapCountDialogButtonPersistent],
             LocaleManager.Instance[LocaleKeys.InputDialogNo],
-            (int)Symbol.Help
+            (int)FASymbol.Help
         );
 
         int rc;
@@ -472,10 +476,11 @@ internal partial class MainWindow : StyleableWindow
 
         Initialize();
 
-        /// <summary>
-        /// Subscribe to the ColorValuesChanged event
-        /// </summary>
-        PlatformSettings.ColorValuesChanged += OnPlatformColorValuesChanged;
+        PlatformSettings = this.GetPlatformSettings();
+        if (PlatformSettings != null)
+        {
+            PlatformSettings.ColorValuesChanged += OnPlatformColorValuesChanged;
+        }
 
         ViewModel.Initialize(
             ContentManager,

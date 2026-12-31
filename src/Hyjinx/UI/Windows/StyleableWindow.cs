@@ -2,7 +2,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using Avalonia.Platform;
 using Hyjinx.Ava.Localization;
 
 namespace Hyjinx.Ava.UI.Windows;
@@ -29,6 +28,6 @@ public class StyleableWindow : Window
     {
         base.OnApplyTemplate(e);
 
-        ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.SystemChrome | ExtendClientAreaChromeHints.OSXThickTitleBar;
+        WindowDecorations = WindowDecorations.Full;
     }
 }

@@ -1,7 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
-using Avalonia.VisualTree;
 using Hyjinx.Ava.UI.ViewModels;
 using System.Collections.Generic;
 using System.IO;
@@ -29,7 +28,7 @@ public partial class SettingsUiView : UserControl
         }
         else
         {
-            if (this.GetVisualRoot() is Window window)
+            if (TopLevel.GetTopLevel(this) is Window window)
             {
                 var result = await window.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
                 {

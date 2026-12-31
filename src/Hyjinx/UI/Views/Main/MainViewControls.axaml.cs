@@ -22,7 +22,7 @@ internal partial class MainViewControls : UserControl
     {
         base.OnAttachedToVisualTree(e);
 
-        if (VisualRoot is MainWindow window)
+        if (TopLevel.GetTopLevel(this) is MainWindow window)
         {
             ViewModel = window.ViewModel;
         }

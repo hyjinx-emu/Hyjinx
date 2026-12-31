@@ -36,7 +36,7 @@ public partial class TitleUpdateWindow : UserControl
 
     public static async Task Show(IOptionsMonitor<ConfigurationFileFormat> options, VirtualFileSystem virtualFileSystem, ApplicationData applicationData)
     {
-        ContentDialog contentDialog = new()
+        FAContentDialog contentDialog = new()
         {
             PrimaryButtonText = "",
             SecondaryButtonText = "",
@@ -55,7 +55,7 @@ public partial class TitleUpdateWindow : UserControl
 
     private void Close(object sender, RoutedEventArgs e)
     {
-        ((ContentDialog)Parent).Hide();
+        ((FAContentDialog)Parent).Hide();
     }
 
     public void Save(object sender, RoutedEventArgs e)
@@ -73,7 +73,7 @@ public partial class TitleUpdateWindow : UserControl
             }
         }
 
-        ((ContentDialog)Parent).Hide();
+        ((FAContentDialog)Parent).Hide();
     }
 
     private void OpenLocation(object sender, RoutedEventArgs e)

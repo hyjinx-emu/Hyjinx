@@ -34,7 +34,7 @@ public partial class RumbleInputView : UserControl
     {
         RumbleInputView content = new(viewModel);
 
-        ContentDialog contentDialog = new()
+        FAContentDialog contentDialog = new()
         {
             Title = LocaleManager.Instance[LocaleKeys.ControllerRumbleTitle],
             PrimaryButtonText = LocaleManager.Instance[LocaleKeys.ControllerSettingsSave],

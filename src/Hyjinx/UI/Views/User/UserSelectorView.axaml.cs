@@ -23,26 +23,26 @@ public partial class UserSelectorViews : UserControl
 
         if (!Design.IsDesignMode)
         {
-            AddHandler(Frame.NavigatedToEvent, (s, e) =>
+            AddHandler(FAFrame.NavigatedToEvent, (s, e) =>
             {
                 NavigatedTo(e);
             }, RoutingStrategies.Direct);
         }
     }
 
-    private void NavigatedTo(NavigationEventArgs arg)
+    private void NavigatedTo(FANavigationEventArgs arg)
     {
         if (!Design.IsDesignMode)
         {
-            if (arg.NavigationMode == NavigationMode.New)
+            if (arg.NavigationMode == FANavigationMode.New)
             {
                 _parent = (NavigationDialogHost)arg.Parameter;
                 ViewModel = _parent.ViewModel;
             }
 
-            if (arg.NavigationMode == NavigationMode.Back)
+            if (arg.NavigationMode == FANavigationMode.Back)
             {
-                ((ContentDialog)_parent.Parent).Title = LocaleManager.Instance[LocaleKeys.UserProfileWindowTitle];
+                ((FAContentDialog)_parent.Parent).Title = LocaleManager.Instance[LocaleKeys.UserProfileWindowTitle];
             }
 
             DataContext = ViewModel;
@@ -123,6 +123,6 @@ public partial class UserSelectorViews : UserControl
 
     private void Close(object sender, RoutedEventArgs e)
     {
-        ((ContentDialog)_parent.Parent).Hide();
+        ((FAContentDialog)_parent.Parent).Hide();
     }
 }

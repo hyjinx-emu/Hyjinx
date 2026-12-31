@@ -1,5 +1,5 @@
 # Fixing git comparison for repository specific file types.
-*.axaml text
+*.*xaml text
 
 ###############################################################################
 # Set default behavior to automatically normalize line endings.
