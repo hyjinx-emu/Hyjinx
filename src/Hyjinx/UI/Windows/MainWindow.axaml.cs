@@ -445,7 +445,6 @@ internal partial class MainWindow : StyleableWindow
         config.StartFullscreen = ViewModel.StartGamesInFullscreen;
         config.GameListViewMode = (int)ViewModel.Glyph;
         config.ShowNames = ViewModel.ShowNames;
-        config.ShowConsole = ViewModel.ShowConsole;
         config.ApplicationSort = (int)ViewModel.SortMode;
         config.GridSize = ViewModel.GridSizeScale;
         config.IsAscendingOrder = ViewModel.IsAscending;

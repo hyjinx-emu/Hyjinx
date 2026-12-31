@@ -148,17 +148,14 @@ internal class LoggingModule : IModule
 
         private static NLog.Config.LoggingConfiguration BuildConfiguration(ConfigurationFileFormat config)
         {
-            var console = CreateConsoleTarget();
-            var file = CreateFileTarget();
             var levels = GetEnabledLevels(config);
-
             var nlogConfig = new NLog.Config.LoggingConfiguration();
 
-            foreach (var level in levels)
+            if (config.EnableFileLog)
             {
-                nlogConfig.AddRule(level, level, console);
+                var file = CreateFileTarget();
 
-                if (config.EnableFileLog)
+                foreach (var level in levels)
                 {
                     nlogConfig.AddRule(level, level, file);
                 }
@@ -174,53 +171,6 @@ internal class LoggingModule : IModule
             return Layout.FromMethod(evnt =>
                 innerLayout.Render(evnt)
                     .Replace(Environment.UserName, RedactedString, StringComparison.OrdinalIgnoreCase));
-        }
-
-        private static Target CreateConsoleTarget()
-        {
-            var console = new ColoredConsoleTarget("console")
-            {
-                Layout = CreateLayout("${processtime} |${replace:searchFor=F:replaceWith=N:inner=${level:format=FirstCharacter}}| ${logger:shortName=true}: ${message} ${exception:format=tostring}"),
-                UseDefaultRowHighlightingRules = false
-            };
-
-            console.RowHighlightingRules.Add(new ConsoleRowHighlightingRule
-            {
-                Condition = "level == LogLevel.Trace",
-                ForegroundColor = ConsoleOutputColor.DarkGray
-            });
-
-            console.RowHighlightingRules.Add(new ConsoleRowHighlightingRule
-            {
-                Condition = "level == LogLevel.Debug",
-                ForegroundColor = ConsoleOutputColor.Gray
-            });
-
-            console.RowHighlightingRules.Add(new ConsoleRowHighlightingRule
-            {
-                Condition = "level == LogLevel.Info",
-                ForegroundColor = ConsoleOutputColor.White
-            });
-
-            console.RowHighlightingRules.Add(new ConsoleRowHighlightingRule
-            {
-                Condition = "level == LogLevel.Warning",
-                ForegroundColor = ConsoleOutputColor.Yellow
-            });
-
-            console.RowHighlightingRules.Add(new ConsoleRowHighlightingRule
-            {
-                Condition = "level == LogLevel.Error",
-                ForegroundColor = ConsoleOutputColor.DarkRed
-            });
-
-            console.RowHighlightingRules.Add(new ConsoleRowHighlightingRule
-            {
-                Condition = "level == LogLevel.Fatal",
-                ForegroundColor = ConsoleOutputColor.DarkCyan
-            });
-
-            return console;
         }
 
         private static Target CreateFileTarget()

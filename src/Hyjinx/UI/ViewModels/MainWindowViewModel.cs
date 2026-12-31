@@ -171,7 +171,6 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
     {
         Volume = config.AudioVolume;
         StartGamesInFullscreen = config.StartFullscreen;
-        ShowConsole = config.ShowConsole;
         Glyph = (Glyph)config.GameListViewMode;
         ShowNames = config.ShowNames;
         SortMode = (ApplicationSort)config.ApplicationSort;
@@ -475,15 +474,7 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
     public partial bool StartGamesInFullscreen { get; set; }
 
     [ObservableProperty]
-    public partial bool ShowConsole { get; set; }
-
-    [ObservableProperty]
     public partial string Title { get; set; } = "Hyjinx";
-
-    public bool ShowConsoleVisible
-    {
-        get => ConsoleHelper.SetConsoleWindowStateSupported;
-    }
 
     [ObservableProperty]
     public partial ObservableCollection<ApplicationData> Applications { get; set; }
@@ -1018,12 +1009,6 @@ internal partial class MainWindowViewModel : BaseModel, IDisposable
     public void ToggleStartGamesInFullscreen()
     {
         StartGamesInFullscreen = !StartGamesInFullscreen;
-    }
-
-    public void ToggleShowConsole()
-    {
-        ShowConsole = !ShowConsole;
-        ConsoleHelper.SetConsoleWindowState(ShowConsole);
     }
 
     public void SetListMode()

@@ -6,6 +6,7 @@ using Hyjinx.HLE.HOS;
 using Hyjinx.HLE.HOS.Services.Ldn.UserServiceCreator;
 using Hyjinx.HLE.Utilities;
 using Hyjinx.Logging.Abstractions;
+using System;
 using System.Collections.Generic;
 using System.IO;
 
@@ -355,6 +356,7 @@ public record ConfigurationFileFormat
     /// <summary>
     /// Show console window
     /// </summary>
+    [Obsolete("This property is no longer supported.")]
     public bool ShowConsole { get; set; } = true;
 
     /// <summary>
