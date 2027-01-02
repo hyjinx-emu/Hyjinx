@@ -38,7 +38,7 @@ internal partial class Program(IOptions<ConfigurationFileFormat> options, ILogge
     public static int Main(string[] args)
     {
         AppDataManager.Initialize();
-        var program = Build();
+        using var program = Build();
 
         try
         {
