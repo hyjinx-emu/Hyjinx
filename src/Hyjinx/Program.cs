@@ -15,7 +15,7 @@ using System.Reflection;
 
 namespace Hyjinx.Ava;
 
-internal partial class Program(IOptions<ConfigurationFileFormat> options, ILogger<Program> logger, IServiceProvider applicationServices) : IDisposable
+internal partial class Program(IOptions<ConfigurationFileFormat> options, ILogger<Program> logger, ServiceProvider applicationServices) : IDisposable
 {
     /// <summary>
     /// Identifies the version of the application.
@@ -53,7 +53,7 @@ internal partial class Program(IOptions<ConfigurationFileFormat> options, ILogge
 
     private static Program Build()
     {
-        using var startupServices = new ServiceCollection()
+        using ServiceProvider startupServices = new ServiceCollection()
             .RegisterModules()
             .BuildServiceProvider();
 
@@ -64,7 +64,7 @@ internal partial class Program(IOptions<ConfigurationFileFormat> options, ILogge
             module.RegisterServices(services);
         }
 
-        var applicationServices = services.BuildServiceProvider();
+        ServiceProvider applicationServices = services.BuildServiceProvider();
 
         foreach (var module in applicationServices.GetServices<ISupportInitialization>())
         {
@@ -87,10 +87,7 @@ internal partial class Program(IOptions<ConfigurationFileFormat> options, ILogge
     {
         if (disposing)
         {
-            if (applicationServices is IDisposable disposable)
-            {
-                disposable.Dispose();
-            }
+            applicationServices.Dispose();
         }
     }
 
