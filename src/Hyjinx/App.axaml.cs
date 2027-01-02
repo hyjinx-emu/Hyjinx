@@ -6,7 +6,6 @@ using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Hyjinx.Ava.Configuration;
-using Hyjinx.Ava.Emulation;
 using Hyjinx.Ava.UI.Windows;
 using Hyjinx.Logging.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,7 +16,7 @@ using System.Diagnostics;
 
 namespace Hyjinx.Ava;
 
-internal partial class App : Application
+internal partial class App : Application, IDisposable
 {
     private readonly IOptionsMonitor<ConfigurationFileFormat> options;
     private readonly IDisposable? onOptionsChangedSubscription;
@@ -31,6 +30,25 @@ internal partial class App : Application
         this.applicationServices = applicationServices;
 
         onOptionsChangedSubscription = options.OnChange(OnOptionsChanged);
+    }
+
+    ~App()
+    {
+        Dispose(false);
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            onOptionsChangedSubscription?.Dispose();
+        }
     }
 
     public override void Initialize()
@@ -80,15 +98,19 @@ internal partial class App : Application
                 baseStyle = "Auto";
             }
 
-            ThemeManager.OnThemeChanged();
-
-            RequestedThemeVariant = baseStyle switch
+            ThemeVariant theme = baseStyle switch
             {
                 "Auto" => DetectSystemTheme(),
                 "Light" => ThemeVariant.Light,
                 "Dark" => ThemeVariant.Dark,
                 _ => ThemeVariant.Default,
             };
+
+            if (theme != RequestedThemeVariant)
+            {
+                RequestedThemeVariant = theme;
+                LogThemeChanged(theme);
+            }
         }
         catch (Exception ex)
         {
@@ -96,29 +118,28 @@ internal partial class App : Application
         }
     }
 
+    [LoggerMessage(LogLevel.Information,
+        EventId = (int)LogClass.Application, EventName = nameof(LogClass.Application),
+        Message = "Theme changed to: {theme}")]
+    private partial void LogThemeChanged(ThemeVariant theme);
+
     [LoggerMessage(LogLevel.Warning,
         EventId = (int)LogClass.Application, EventName = nameof(LogClass.Application),
         Message = "Failed to apply theme, a restart is needed to apply the selected theme.")]
     private partial void LogFailedToApplyTheme(Exception exception);
 
-    /// <summary>
-    /// Converts a PlatformThemeVariant value to the corresponding ThemeVariant value.
-    /// </summary>
-    public static ThemeVariant ConvertThemeVariant(PlatformThemeVariant platformThemeVariant) =>
-        platformThemeVariant switch
-        {
-            PlatformThemeVariant.Dark => ThemeVariant.Dark,
-            PlatformThemeVariant.Light => ThemeVariant.Light,
-            _ => ThemeVariant.Default,
-        };
-
-    public static ThemeVariant DetectSystemTheme()
+    private static ThemeVariant DetectSystemTheme()
     {
         if (Current is App app)
         {
             var colorValues = app.PlatformSettings!.GetColorValues();
 
-            return ConvertThemeVariant(colorValues.ThemeVariant);
+            return colorValues.ThemeVariant switch
+            {
+                PlatformThemeVariant.Dark => ThemeVariant.Dark,
+                PlatformThemeVariant.Light => ThemeVariant.Light,
+                _ => ThemeVariant.Default,
+            };
         }
 
         return ThemeVariant.Default;

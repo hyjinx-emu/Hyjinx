@@ -15,7 +15,7 @@ using System.Reflection;
 
 namespace Hyjinx.Ava;
 
-internal partial class Program(IOptions<ConfigurationFileFormat> options, ILogger<Program> logger, IServiceProvider applicationServices)
+internal partial class Program(IOptions<ConfigurationFileFormat> options, ILogger<Program> logger, IServiceProvider applicationServices) : IDisposable
 {
     /// <summary>
     /// Identifies the version of the application.
@@ -28,6 +28,11 @@ internal partial class Program(IOptions<ConfigurationFileFormat> options, ILogge
     static Program()
     {
         Version = Assembly.GetExecutingAssembly()!.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion!;
+    }
+
+    ~Program()
+    {
+        Dispose(false);
     }
 
     public static int Main(string[] args)
@@ -70,6 +75,23 @@ internal partial class Program(IOptions<ConfigurationFileFormat> options, ILogge
             applicationServices.GetRequiredService<IOptions<ConfigurationFileFormat>>(),
             applicationServices.GetRequiredService<ILogger<Program>>(),
             applicationServices);
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            if (applicationServices is IDisposable disposable)
+            {
+                disposable.Dispose();
+            }
+        }
     }
 
     private void AttachGlobalEventListeners()

@@ -20,6 +20,11 @@ namespace Hyjinx.Ava.Modules;
 /// </summary>
 internal class LoggingModule : IModule
 {
+    /// <summary>
+    /// Defines the date and time when the logging module was initialized.
+    /// </summary>
+    private static readonly DateTime StartedOn = DateTime.Now;
+
     private const string RedactedString = "[REDACTED]";
 
     public void RegisterServices(IServiceCollection services)
@@ -179,7 +184,7 @@ internal class LoggingModule : IModule
 
             var target = new FileTarget
             {
-                FileName = Path.Combine(logsDir, $"app-{DateTime.Now:yyyyMMdd_HHmmss}.log"),
+                FileName = Path.Combine(logsDir, $"app-{StartedOn:yyyyMMdd_HHmmss}.log"),
                 Layout = CreateLayout("${processtime} |${level:format=FirstCharacter}| ${logger}: ${message} ${exception:format=tostring}"),
                 KeepFileOpen = true
             };
