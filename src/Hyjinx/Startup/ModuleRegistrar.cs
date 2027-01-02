@@ -13,6 +13,7 @@ internal static partial class ModuleRegistrar
     {
         services.AddSingleton<IModule, ConfigurationModule>();
         services.AddSingleton<IModule, LoggingModule>();
+        services.AddSingleton<IModule, SystemInfoModule>();
         services.AddSingleton<IModule, ApplicationModule>();
         services.AddSingleton<IModule, DiscordIntegrationModule>();
         services.AddSingleton<IModule, LocalizationModule>();

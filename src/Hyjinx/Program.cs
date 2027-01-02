@@ -1,7 +1,6 @@
 using Avalonia;
 using Hyjinx.Ava.Configuration;
 using Hyjinx.Ava.Emulation.Interop;
-using Hyjinx.Ava.Emulation.SystemInfo;
 using Hyjinx.Ava.Startup;
 using Hyjinx.Ava.UI.Messaging;
 using Hyjinx.Common.Configuration;
@@ -98,8 +97,6 @@ internal partial class Program(IOptions<ConfigurationFileFormat> options, ILogge
 
     private int Run(string[] args)
     {
-        PrintSystemInfo();
-
         WindowScaleFactor = ForceDpiAware.GetWindowScaleFactor();
 
         return AppBuilder.Configure(applicationServices.GetRequiredService<App>)
@@ -122,23 +119,5 @@ internal partial class Program(IOptions<ConfigurationFileFormat> options, ILogge
             })
             .UseSkia()
             .StartWithClassicDesktopLifetime(args);
-    }
-
-    private void PrintSystemInfo()
-    {
-        logger.LogCritical(new EventId((int)LogClass.Application, nameof(LogClass.Application)),
-            "Version: {Version}", Version);
-        SystemInfo.Gather().Print();
-
-        if (AppDataManager.Mode == AppDataManager.LaunchMode.Custom)
-        {
-            logger.LogCritical(new EventId((int)LogClass.Application, nameof(LogClass.Application)),
-            "Launch Mode: Custom Path {BaseDirPath}", AppDataManager.BaseDirPath);
-        }
-        else
-        {
-            logger.LogCritical(new EventId((int)LogClass.Application, nameof(LogClass.Application)),
-             "Launch Mode: {Mode}", AppDataManager.Mode);
-        }
     }
 }
